@@ -4,7 +4,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, Footer, Input, Label, Markdown, Select, Static, TextArea
 
-from app import storage
+from app import storage, temas
 from app.providers import chat_stream
 
 
@@ -52,6 +52,7 @@ class ChatApp(App):
         yield Footer()
 
     def on_mount(self):
+        temas.aplicar(self)
         ultima = storage.cargar_config().get("ultima_personalidad")
         self.recargar_personalidades(elegir=ultima)
         self.query_one("#entrada").focus()

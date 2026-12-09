@@ -1,35 +1,45 @@
-Screen { background: #000000; color: #00ff41; }
+Screen { background: $background; color: $foreground; }
 
-#barra { height: 1; background: #003b00; color: #9dff00; text-style: bold; }
+#barra { height: 1; background: $primary; color: $background; text-style: bold; }
 #cuerpo { height: 1fr; }
 
 #zona-chat { width: 1fr; }
-#chat { height: 1fr; padding: 0 1; scrollbar-color: #00ff41; }
-#entrada { background: #000000; color: #00e5ff; border: tall #00e5ff; }
+#chat { height: 1fr; padding: 0 1; scrollbar-color: $primary; }
+#entrada { background: $surface; color: $foreground; border: tall $accent; }
 
-#panel { width: 38; border-left: solid #00ff41; padding: 0 1; }
-#panel Label { color: #9dff00; text-style: bold; margin-top: 1; }
-#panel Input { background: #000000; color: #00ff41; border: round #005f00; }
-#panel TextArea { height: 1fr; background: #000000; color: #00ff41; border: round #005f00; }
+#panel { width: 38; border-left: solid $primary; padding: 0 1; }
+#panel Label { color: $accent; text-style: bold; margin-top: 1; }
+#panel Input { background: $surface; color: $foreground; border: round $primary; }
+#panel TextArea { height: 1fr; background: $surface; color: $foreground; border: round $primary; }
 
 #botones { height: 3; margin-top: 1; }
-#botones Button { width: 1fr; min-width: 6; padding: 0 1; background: #003b00; color: #00ff41; border: none; }
-#botones Button:hover { background: #00ff41; color: #000000; }
+#botones Button { width: 1fr; min-width: 6; padding: 0 1; background: $panel; color: $foreground; border: none; }
+#botones Button:hover { background: $primary; color: $background; }
 
-Mensaje { border: round #005f00; padding: 0 1; margin-top: 1; }
-Mensaje.tu { border: round #00e5ff; color: #00e5ff; }
+Mensaje { border: round $primary; padding: 0 1; margin-top: 1; }
+Mensaje.tu { border: round $secondary; color: $secondary; }
 
-Markdown.ia { border: round #00ff41; padding: 0 1; margin-top: 1; background: transparent; color: #00ff41; }
-MarkdownH1, MarkdownH2, MarkdownH3, MarkdownH4 { color: #9dff00; text-style: bold; background: transparent; }
-MarkdownFence { background: #0a0a0a; color: #ffb000; }
-MarkdownBullet { color: #9dff00; }
+Markdown.ia { border: round $primary; padding: 0 1; margin-top: 1; background: transparent; color: $foreground; }
+MarkdownH1, MarkdownH2, MarkdownH3, MarkdownH4 { color: $accent; text-style: bold; background: transparent; }
+MarkdownFence { background: $surface; color: $warning; }
+MarkdownBullet { color: $accent; }
 
-Footer { background: #001a00; }
+Footer { background: $surface; color: $foreground; }
 
-#modelos { background: #000000; color: #00ff41; border: round #005f00; height: 1fr; }
-#modelos > .option-list--option-highlighted { background: #00ff41; color: #000000; }
+#modelos { background: $surface; color: $foreground; border: round $primary; height: 1fr; }
+#modelos > .option-list--option-highlighted { background: $primary; color: $background; }
+#zona-chat Label { color: $accent; text-style: bold; margin-top: 1; }
 
 #menu-botones { height: 3; margin-top: 1; }
 #menu-botones Button { width: 1fr; margin-right: 1; }
-#btn-del { background: #3b0000; color: #ff6b6b; }
-#btn-del:hover { background: #ff3b3b; color: #000000; }
+#btn-entrar { background: $panel; color: $foreground; }
+#btn-entrar:hover { background: $primary; color: $background; }
+#btn-del { background: $panel; color: $error; }
+#btn-del:hover { background: $error; color: $background; }
+
+#menu-botones2 { height: 3; margin-top: 1; }
+#menu-botones2 Button { width: 1fr; margin-right: 1; }
+#btn-add { background: $panel; color: $foreground; }
+#btn-add:hover { background: $primary; color: $background; }
+#btn-limpiar { background: $panel; color: $warning; }
+#btn-limpiar:hover { background: $warning; color: $background; }

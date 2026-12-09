@@ -1,5 +1,5 @@
 """Menú de inicio: elige el modelo (local o nube) y entra al chat."""
-from app import storage
+from app import storage, temas
 from app.providers import modelos_ollama, ollama_activo, proveedores
 
 from textual.app import App, ComposeResult
@@ -20,22 +20,25 @@ class MenuApp(App):
         yield Static(" TerminalChat │ MENÚ DE INICIO", id="barra")
         with Horizontal(id="cuerpo"):
             with Vertical(id="zona-chat"):
-                yield Label("MODELOS DISPONIBLES")
+                yield Label("MODELOS DISPONIBLES (clic = seleccionar/editar)")
                 yield OptionList(id="modelos")
                 with Horizontal(id="menu-botones"):
                     yield Button("Entrar al chat", id="btn-entrar")
                     yield Button("Borrar modelo", id="btn-del")
             with Vertical(id="panel"):
-                yield Label("AGREGAR MODELO DE NUBE")
+                yield Label("AGREGAR / EDITAR MODELO DE NUBE")
                 yield Input(placeholder="proveedor (ej: openrouter)", id="prov")
                 yield Input(placeholder="base_url (vacío si ya existe)", id="url")
                 yield Input(placeholder="modelo", id="mod")
                 yield Input(placeholder="etiqueta (ej: sin restricción)", id="etiqueta")
                 yield Input(placeholder="API key", password=True, id="key")
-                yield Button("Guardar modelo", id="btn-add")
+                with Horizontal(id="menu-botones2"):
+                    yield Button("Guardar modelo", id="btn-add")
+                    yield Button("Limpiar", id="btn-limpiar")
         yield Footer()
 
     def on_mount(self):
+        temas.aplicar(self)
         self.recargar()
 
     def recargar(self):
@@ -69,15 +72,22 @@ class MenuApp(App):
             lista.highlighted = 0
 
     def on_button_pressed(self, evento):
-        if evento.button.id == "btn-entrar":
-            self.entrar()
-        elif evento.button.id == "btn-add":
-            self.agregar()
-        elif evento.button.id == "btn-del":
-            self.borrar()
+        acciones = {"btn-entrar": self.entrar, "btn-add": self.agregar,
+                    "btn-del": self.borrar, "btn-limpiar": self.limpiar}
+        acciones[evento.button.id]()
 
     def on_option_list_option_selected(self, evento):
-        self.exit(self.entradas[evento.option_index])
+        # Clic / Enter sobre un modelo = seleccionar para editar (NO entra al chat)
+        e = self.entradas[evento.option_index]
+        if e["local"]:
+            self.notify("Modelo local (Ollama), no editable aquí", severity="warning")
+            return
+        self.query_one("#prov", Input).value = e["proveedor"]
+        self.query_one("#url", Input).value = ""
+        self.query_one("#mod", Input).value = e["modelo"]
+        self.query_one("#etiqueta", Input).value = e["etiqueta"]
+        self.query_one("#key", Input).value = ""
+        self.notify(f"Editando '{e['modelo']}' — cambia y pulsa Guardar")
 
     def _seleccionado(self):
         idx = self.query_one("#modelos", OptionList).highlighted
@@ -104,6 +114,10 @@ class MenuApp(App):
         self.notify(f"'{e['modelo']}' borrado")
         self.recargar()
 
+    def limpiar(self):
+        for campo in ("prov", "url", "mod", "etiqueta", "key"):
+            self.query_one(f"#{campo}", Input).value = ""
+
     def agregar(self):
         prov = self.query_one("#prov", Input).value.strip()
         url = self.query_one("#url", Input).value.strip()
@@ -118,7 +132,6 @@ class MenuApp(App):
         if key:
             storage.guardar_api_key(prov, key)
         storage.agregar_modelo_nube(prov, mod, etiqueta)
-        for campo in ("prov", "url", "mod", "etiqueta", "key"):
-            self.query_one(f"#{campo}", Input).value = ""
-        self.notify(f"Modelo '{mod}' agregado")
+        self.limpiar()
+        self.notify(f"Modelo '{mod}' guardado")
         self.recargar()

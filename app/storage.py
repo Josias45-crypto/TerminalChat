@@ -104,3 +104,10 @@ def guardar_ultima(nombre):
     cfg = cargar_config()
     cfg["ultima_personalidad"] = nombre
     guardar_config(cfg)
+
+
+def guardar_tema(nombre):
+    """Recuerda el último tema de color elegido."""
+    cfg = cargar_config()
+    cfg["tema"] = nombre
+    guardar_config(cfg)
