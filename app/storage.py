@@ -111,3 +111,10 @@ def guardar_tema(nombre):
     cfg = cargar_config()
     cfg["tema"] = nombre
     guardar_config(cfg)
+
+
+def guardar_panel(oculto):
+    """Recuerda si el panel de personalidad está oculto."""
+    cfg = cargar_config()
+    cfg["panel_oculto"] = bool(oculto)
+    guardar_config(cfg)
