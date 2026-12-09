@@ -41,9 +41,11 @@ class SelectorModelo(ModalScreen):
         lista.focus()
 
     def on_option_list_option_selected(self, evento):
+        evento.stop()
         self.dismiss(self.entradas[evento.option_index])
 
     def on_button_pressed(self, evento):
+        evento.stop()
         self.dismiss(None)
 
     def key_escape(self):
@@ -135,9 +137,11 @@ class ChatApp(App):
             storage.guardar_ultima(evento.value)
 
     def on_button_pressed(self, evento: Button.Pressed):
-        {"btn-guardar": self.action_guardar,
-         "btn-nueva": self.nueva,
-         "btn-borrar": self.borrar}[evento.button.id]()
+        accion = {"btn-guardar": self.action_guardar,
+                  "btn-nueva": self.nueva,
+                  "btn-borrar": self.borrar}.get(evento.button.id)
+        if accion:
+            accion()
 
     def action_guardar(self):
         nombre = self.query_one("#nombre", Input).value.strip()
@@ -153,7 +157,7 @@ class ChatApp(App):
         self.notify(f"'{nombre}' guardada")
 
     def nueva(self):
-        self.query_one("#selector", Select).value = Select.BLANK
+        self.query_one("#selector", Select).clear()
         self.query_one("#nombre", Input).value = ""
         self.query_one("#personalidad", TextArea).text = ""
         self.query_one("#reglas", TextArea).text = ""
@@ -222,3 +226,4 @@ class ChatApp(App):
     def action_limpiar(self):
         self.historial.clear()
         self.query_one("#chat").remove_children()
+
