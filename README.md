@@ -7,15 +7,59 @@ nube (OpenRouter, Groq o cualquier proveedor compatible con la API de OpenAI).
 ## Características
 - Chat en terminal con interfaz Textual.
 - Panel para crear, guardar, elegir y borrar personalidades.
-- Modelos locales (🔒 todo se queda en la laptop) y de nube (☁ los datos salen).
+- Modelos locales (todo se queda en tu máquina) y de nube (los datos salen).
 - Agregar cualquier proveedor con su API key, sin tocar el código.
 - Sin historial en disco: la conversación se borra al cerrar.
 
+## Requisitos
+- Linux (probado en Ubuntu) con Python 3.10 o superior.
+- Para modelos locales: Ollama (ver más abajo). Es opcional.
+- Para modelos de nube: una API key del proveedor que quieras.
+
+Puedes usar la app solo con modelos de nube (sin instalar Ollama),
+solo con modelos locales, o con ambos.
+
+## Instalación
+    git clone https://github.com/Josias45-crypto/TerminalChat.git
+    cd TerminalChat
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+
 ## Uso
+Desde la carpeta del proyecto, con el entorno activo:
+    ./chat.sh
+
+### (Opcional) Abrir con un comando desde cualquier lugar
+    mkdir -p ~/.local/bin
+    ln -sf "$(pwd)/chat.sh" ~/.local/bin/terminalchat
+Luego, en una terminal nueva:
     terminalchat
 
-O desde la carpeta del proyecto:
-    ./chat.sh
+## Modelos locales con Ollama (opcional)
+Solo si quieres correr modelos en tu propia máquina, sin internet y sin que
+tus datos salgan.
+
+1. Instalar Ollama (Linux):
+       curl -fsSL https://ollama.com/install.sh | sh
+2. Iniciar el servicio (si no arrancó solo):
+       ollama serve
+3. Descargar un modelo, por ejemplo:
+       ollama pull gemma3:4b
+
+El modelo aparecerá solo en el menú de la app, marcado con el icono de candado.
+Para ver modelos disponibles: https://ollama.com/library
+
+## Modelos de nube
+En el menú, panel derecho: escribe el proveedor (ej. `openrouter`), el modelo
+y tu API key, y pulsa "Guardar modelo". Si es un proveedor nuevo, agrega su
+`base_url`. Queda guardado para la próxima vez.
+
+Proveedores ya incluidos de fábrica: `ollama`, `openrouter`, `groq`.
+
+## Dónde se guarda qué
+- Personalidades: carpeta `personalidades/` del proyecto (no se sube a GitHub).
+- API keys y config: `~/.config/terminalchat/config.json` (permisos 600).
 
 ## Estructura
 - `app/providers.py` — conector único a los modelos (streaming).
@@ -23,8 +67,3 @@ O desde la carpeta del proyecto:
 - `app/ui.py` — interfaz del chat.
 - `app/menu.py` — menú de inicio para elegir modelo.
 - `app/main.py` — arranque.
-- `personalidades/` — una personalidad por archivo (no se sube a GitHub).
-
-## Dónde se guarda qué
-- Personalidades: carpeta `personalidades/` del proyecto.
-- API keys y config: `~/.config/terminalchat/config.json` (permisos 600).
