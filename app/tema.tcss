@@ -1,0 +1,27 @@
+Screen { background: #000000; color: #00ff41; }
+
+#barra { height: 1; background: #003b00; color: #9dff00; text-style: bold; }
+#cuerpo { height: 1fr; }
+
+#zona-chat { width: 1fr; }
+#chat { height: 1fr; padding: 0 1; scrollbar-color: #00ff41; }
+#entrada { background: #000000; color: #00e5ff; border: tall #00e5ff; }
+
+#panel { width: 38; border-left: solid #00ff41; padding: 0 1; }
+#panel Label { color: #9dff00; text-style: bold; margin-top: 1; }
+#panel Input { background: #000000; color: #00ff41; border: round #005f00; }
+#panel TextArea { height: 1fr; background: #000000; color: #00ff41; border: round #005f00; }
+
+#botones { height: 3; margin-top: 1; }
+#botones Button { width: 1fr; min-width: 6; padding: 0 1; background: #003b00; color: #00ff41; border: none; }
+#botones Button:hover { background: #00ff41; color: #000000; }
+
+Mensaje { border: round #005f00; padding: 0 1; margin-top: 1; }
+Mensaje.tu { border: round #00e5ff; color: #00e5ff; }
+
+Markdown.ia { border: round #00ff41; padding: 0 1; margin-top: 1; background: transparent; color: #00ff41; }
+MarkdownH1, MarkdownH2, MarkdownH3, MarkdownH4 { color: #9dff00; text-style: bold; background: transparent; }
+MarkdownFence { background: #0a0a0a; color: #ffb000; }
+MarkdownBullet { color: #9dff00; }
+
+Footer { background: #001a00; }
