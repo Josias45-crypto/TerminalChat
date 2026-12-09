@@ -51,3 +51,5 @@ SelectorModelo { align: center middle; }
 #modal-lista > .option-list--option-highlighted { background: $primary; color: $background; }
 #modal-cancelar { margin-top: 1; width: 1fr; background: $panel; color: $foreground; }
 #modal-cancelar:hover { background: $primary; color: $background; }
+
+#panel.oculto { display: none; }
