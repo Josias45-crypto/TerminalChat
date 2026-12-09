@@ -85,3 +85,10 @@ def agregar_modelo_nube(proveedor, modelo):
     if item not in cfg["modelos_nube"]:
         cfg["modelos_nube"].append(item)
         guardar_config(cfg)
+
+
+def guardar_ultima(nombre):
+    """Recuerda la última personalidad usada."""
+    cfg = cargar_config()
+    cfg["ultima_personalidad"] = nombre
+    guardar_config(cfg)

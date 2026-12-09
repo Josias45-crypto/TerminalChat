@@ -26,8 +26,5 @@ MarkdownBullet { color: #9dff00; }
 
 Footer { background: #001a00; }
 
-OptionList { background: #000000; color: #00ff41; border: round #005f00; height: 1fr; }
-OptionList > .option-list--option-highlighted { background: #00ff41; color: #000000; }
-#zona-chat Label { color: #9dff00; text-style: bold; margin-top: 1; }
-#btn-entrar, #btn-add { background: #003b00; color: #00ff41; margin-top: 1; }
-#btn-entrar:hover, #btn-add:hover { background: #00ff41; color: #000000; }
+#modelos { background: #000000; color: #00ff41; border: round #005f00; height: 1fr; }
+#modelos > .option-list--option-highlighted { background: #00ff41; color: #000000; }

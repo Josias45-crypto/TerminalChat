@@ -27,10 +27,9 @@ class ChatApp(App):
         self.base_url = base_url
         self.api_key = api_key
         self.local = local
-        self.historial = []          # solo en memoria: se borra al cerrar
+        self.historial = []
         self.personalidades = {}
 
-    # ---------- Diseño de la pantalla ----------
     def compose(self) -> ComposeResult:
         modo = "🔒 LOCAL" if self.local else "☁ NUBE"
         yield Static(f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo}", id="barra")
@@ -53,7 +52,8 @@ class ChatApp(App):
         yield Footer()
 
     def on_mount(self):
-        self.recargar_personalidades()
+        ultima = storage.cargar_config().get("ultima_personalidad")
+        self.recargar_personalidades(elegir=ultima)
         self.query_one("#entrada").focus()
 
     # ---------- Personalidades ----------
@@ -70,6 +70,7 @@ class ChatApp(App):
             self.query_one("#nombre", Input).value = p["nombre"]
             self.query_one("#personalidad", TextArea).text = p["personalidad"]
             self.query_one("#reglas", TextArea).text = p["reglas"]
+            storage.guardar_ultima(evento.value)
 
     def on_button_pressed(self, evento: Button.Pressed):
         {"btn-guardar": self.action_guardar,
@@ -90,7 +91,7 @@ class ChatApp(App):
         self.notify(f"'{nombre}' guardada")
 
     def nueva(self):
-        self.query_one("#selector", Select).clear()
+        self.query_one("#selector", Select).value = Select.BLANK
         self.query_one("#nombre", Input).value = ""
         self.query_one("#personalidad", TextArea).text = ""
         self.query_one("#reglas", TextArea).text = ""
@@ -126,11 +127,9 @@ class ChatApp(App):
             return
         texto = evento.value.strip()
         evento.input.value = ""
-        evento.input.disabled = True     # bloquea mientras responde
+        evento.input.disabled = True
         self.agregar_tu(texto)
         self.historial.append({"role": "user", "content": texto})
-
-        # La personalidad se lee EN VIVO del panel (aunque no esté guardada)
         sistema = storage.prompt_sistema({
             "personalidad": self.query_one("#personalidad", TextArea).text,
             "reglas": self.query_one("#reglas", TextArea).text,
@@ -150,7 +149,7 @@ class ChatApp(App):
             self.historial.append({"role": "assistant", "content": texto})
         except Exception as e:
             self.call_from_thread(burbuja.update, f"**[ERROR]** {e}")
-            self.historial.pop()         # quita el mensaje que falló
+            self.historial.pop()
         self.call_from_thread(self.desbloquear)
 
     def desbloquear(self):
