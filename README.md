@@ -74,3 +74,31 @@ Proveedores ya incluidos de fábrica: `ollama`, `openrouter`, `groq`.
   visibles en la lista del menú.
 - Al volver a agregar un modelo con otra etiqueta, se actualiza su etiqueta.
 - Botón para borrar modelos de nube desde el menú de inicio.
+
+## Uso en el celular (Android con Termux)
+Se ejecuta dentro de un Ubuntu sobre Termux.
+
+1. Instala **Termux** (desde F-Droid, no de Play Store).
+2. Instala Ubuntu dentro de Termux:
+       pkg update && pkg install proot-distro
+       proot-distro install ubuntu
+       proot-distro login ubuntu
+3. Dentro de Ubuntu, instala lo necesario y clona:
+       apt update && apt install -y git python3 python3-venv
+       git clone https://github.com/Josias45-crypto/TerminalChat.git
+       cd TerminalChat
+       python3 -m venv .venv
+       source .venv/bin/activate
+       pip install -r requirements.txt
+4. Ábrelo:
+       python -m app.main
+
+### Notas para móvil
+- La pantalla se adapta sola: en pantallas angostas el panel de personalidad
+  se oculta y el chat ocupa todo el ancho.
+- Pulsa **Ctrl+E** para abrir/cerrar el panel de personalidad (a pantalla
+  completa en el móvil).
+- Para copiar texto: mantén pulsado para seleccionar, o usa **Ctrl+Y** para
+  copiar la última respuesta.
+- Ollama (modelos locales) normalmente no corre en el celular; usa modelos de
+  nube (OpenRouter, etc.).

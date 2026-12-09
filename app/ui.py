@@ -56,6 +56,8 @@ class ChatApp(App):
     CSS_PATH = "tema.tcss"
     BINDINGS = [
         ("ctrl+m", "cambiar_modelo", "Cambiar modelo"),
+        ("ctrl+e", "toggle_panel", "Panel"),
+        ("ctrl+y", "copiar", "Copiar respuesta"),
         ("ctrl+l", "limpiar", "Limpiar chat"),
         ("ctrl+s", "guardar", "Guardar personalidad"),
         ("ctrl+q", "quit", "Salir"),
@@ -68,6 +70,7 @@ class ChatApp(App):
         self.base_url = base_url
         self.api_key = api_key
         self.local = local
+        self.movil = False
         self.historial = []
         self.personalidades = {}
 
@@ -99,7 +102,40 @@ class ChatApp(App):
         temas.aplicar(self)
         ultima = storage.cargar_config().get("ultima_personalidad")
         self.recargar_personalidades(elegir=ultima)
+        if self.size.width and self.size.width < 70:
+            self.query_one("#panel").add_class("oculto")
         self.query_one("#entrada").focus()
+
+    # ---------- Adaptar a móvil ----------
+    def on_resize(self, event):
+        self.movil = event.size.width < 70
+        try:
+            self._ajustar_layout()
+        except Exception:
+            pass
+
+    def _ajustar_layout(self):
+        panel = self.query_one("#panel")
+        zona = self.query_one("#zona-chat")
+        if self.movil:
+            panel.styles.width = "1fr"
+            zona.display = panel.has_class("oculto")
+        else:
+            panel.styles.width = 38
+            zona.display = True
+
+    def action_toggle_panel(self):
+        self.query_one("#panel").toggle_class("oculto")
+        self._ajustar_layout()
+
+    # ---------- Copiar ----------
+    def action_copiar(self):
+        for m in reversed(self.historial):
+            if m["role"] == "assistant":
+                self.copy_to_clipboard(m["content"])
+                self.notify("Última respuesta copiada")
+                return
+        self.notify("Nada que copiar", severity="warning")
 
     # ---------- Cambiar modelo ----------
     def action_cambiar_modelo(self):
@@ -226,4 +262,3 @@ class ChatApp(App):
     def action_limpiar(self):
         self.historial.clear()
         self.query_one("#chat").remove_children()
-
