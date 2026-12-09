@@ -11,8 +11,9 @@ ARCHIVO_CONFIG = DIR_CONFIG / "config.json"
 
 CONFIG_INICIAL = {
     "predeterminado": {"proveedor": "ollama", "modelo": "gemma3:4b"},
-    "api_keys": {},       # {"openrouter": "sk-...", "groq": "gsk_..."}
-    "modelos_nube": [],   # [{"proveedor": "openrouter", "modelo": "..."}]
+    "api_keys": {},            # {"openrouter": "sk-...", "groq": "gsk_..."}
+    "modelos_nube": [],        # [{"proveedor": "openrouter", "modelo": "..."}]
+    "proveedores_extra": {},   # {"together": {"base_url": "...", "local": False}}
 }
 
 # ---------- Personalidades ----------
@@ -58,12 +59,23 @@ def guardar_config(cfg):
 def cargar_config():
     if not ARCHIVO_CONFIG.exists():
         guardar_config(CONFIG_INICIAL)
-    return json.loads(ARCHIVO_CONFIG.read_text(encoding="utf-8"))
+    cfg = json.loads(ARCHIVO_CONFIG.read_text(encoding="utf-8"))
+    for clave, valor in CONFIG_INICIAL.items():   # completa claves nuevas
+        cfg.setdefault(clave, valor)
+    return cfg
 
 
 def guardar_api_key(proveedor, key):
     cfg = cargar_config()
     cfg["api_keys"][proveedor] = key.strip()
+    guardar_config(cfg)
+
+
+def agregar_proveedor(nombre, base_url, local=False):
+    """Registra un proveedor nuevo (cualquiera compatible con OpenAI)."""
+    cfg = cargar_config()
+    cfg["proveedores_extra"][nombre.strip()] = {
+        "base_url": base_url.strip(), "local": local}
     guardar_config(cfg)
 
 

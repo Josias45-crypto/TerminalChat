@@ -5,7 +5,7 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, Footer, Input, Label, Markdown, Select, Static, TextArea
 
 from app import storage
-from app.providers import PROVEEDORES, chat_stream
+from app.providers import chat_stream
 
 
 class Mensaje(Static):
@@ -20,17 +20,19 @@ class ChatApp(App):
         ("ctrl+q", "quit", "Salir"),
     ]
 
-    def __init__(self, proveedor, modelo, api_key=None):
+    def __init__(self, proveedor, modelo, base_url, api_key=None, local=True):
         super().__init__()
         self.proveedor = proveedor
         self.modelo = modelo
+        self.base_url = base_url
         self.api_key = api_key
+        self.local = local
         self.historial = []          # solo en memoria: se borra al cerrar
         self.personalidades = {}
 
     # ---------- Diseño de la pantalla ----------
     def compose(self) -> ComposeResult:
-        modo = "🔒 LOCAL" if PROVEEDORES[self.proveedor]["local"] else "☁ NUBE"
+        modo = "🔒 LOCAL" if self.local else "☁ NUBE"
         yield Static(f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo}", id="barra")
         with Horizontal(id="cuerpo"):
             with Vertical(id="zona-chat"):
@@ -141,7 +143,7 @@ class ChatApp(App):
     def responder(self, burbuja, mensajes):
         texto = ""
         try:
-            for trozo in chat_stream(self.proveedor, self.modelo, mensajes, self.api_key):
+            for trozo in chat_stream(self.base_url, self.modelo, mensajes, self.api_key):
                 texto += trozo
                 self.call_from_thread(burbuja.update, texto)
                 self.call_from_thread(self.query_one("#chat").scroll_end, animate=False)

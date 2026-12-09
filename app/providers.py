@@ -1,19 +1,28 @@
 """Conector único para modelos compatibles con la API de OpenAI.
-Sirve para Ollama (local), OpenRouter y Groq (nube)."""
+Sirve para Ollama (local), OpenRouter, Groq o cualquier proveedor compatible."""
 import json
 import httpx
 
 OLLAMA_URL = "http://localhost:11434"
 
-PROVEEDORES = {
+# Proveedores conocidos de fábrica. Se pueden agregar más desde la app.
+PROVEEDORES_BASE = {
     "ollama":     {"base_url": f"{OLLAMA_URL}/v1",               "local": True},
     "openrouter": {"base_url": "https://openrouter.ai/api/v1",   "local": False},
     "groq":       {"base_url": "https://api.groq.com/openai/v1", "local": False},
 }
 
 
+def proveedores(cfg):
+    """Mezcla los de fábrica con los que el usuario agregó en su config."""
+    todos = dict(PROVEEDORES_BASE)
+    for nombre, datos in cfg.get("proveedores_extra", {}).items():
+        todos[nombre] = {"base_url": datos["base_url"],
+                         "local": datos.get("local", False)}
+    return todos
+
+
 def ollama_activo() -> bool:
-    """True si Ollama está corriendo en la laptop."""
     try:
         httpx.get(f"{OLLAMA_URL}/api/tags", timeout=2)
         return True
@@ -22,15 +31,14 @@ def ollama_activo() -> bool:
 
 
 def modelos_ollama() -> list[str]:
-    """Lista los modelos descargados en Ollama."""
     r = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=5)
     r.raise_for_status()
     return [m["name"] for m in r.json().get("models", [])]
 
 
-def chat_stream(proveedor, modelo, mensajes, api_key=None):
+def chat_stream(base_url, modelo, mensajes, api_key=None):
     """Envía la conversación y devuelve la respuesta en trozos (streaming)."""
-    url = PROVEEDORES[proveedor]["base_url"] + "/chat/completions"
+    url = base_url.rstrip("/") + "/chat/completions"
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"

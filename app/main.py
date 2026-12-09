@@ -1,16 +1,16 @@
-"""Punto de entrada de TerminalChat."""
-from app import storage
-from app.providers import ollama_activo
+"""Punto de entrada de TerminalChat: menú de inicio y luego el chat."""
+from app.menu import MenuApp
 from app.ui import ChatApp
 
 
 def main():
-    cfg = storage.cargar_config()
-    pred = cfg["predeterminado"]
-    if pred["proveedor"] == "ollama" and not ollama_activo():
-        print("⚠ Ollama no está corriendo. Inícialo con: ollama serve")
+    eleccion = MenuApp().run()
+    if not eleccion:          # salió del menú sin elegir
         return
-    ChatApp(pred["proveedor"], pred["modelo"]).run()
+    ChatApp(
+        eleccion["proveedor"], eleccion["modelo"], eleccion["base_url"],
+        api_key=eleccion["api_key"], local=eleccion["local"],
+    ).run()
 
 
 if __name__ == "__main__":
