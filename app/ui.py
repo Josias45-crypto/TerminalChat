@@ -1,5 +1,6 @@
 """Interfaz de chat estilo hacker con panel lateral de personalidad."""
 from textual import work
+from textual.binding import Binding
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
@@ -55,7 +56,7 @@ class SelectorModelo(ModalScreen):
 class ChatApp(App):
     CSS_PATH = "tema.tcss"
     BINDINGS = [
-        ("ctrl+e", "toggle_panel", "Personalidad"),
+        Binding("ctrl+e", "toggle_panel", "Personalidad", priority=True),
         ("ctrl+m", "cambiar_modelo", "Cambiar modelo"),
         ("ctrl+y", "copiar", "Copiar respuesta"),
         ("ctrl+l", "limpiar", "Limpiar chat"),
