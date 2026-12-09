@@ -67,3 +67,10 @@ Proveedores ya incluidos de fábrica: `ollama`, `openrouter`, `groq`.
 - `app/ui.py` — interfaz del chat.
 - `app/menu.py` — menú de inicio para elegir modelo.
 - `app/main.py` — arranque.
+
+## Novedades
+- Recuerda y carga sola la última personalidad usada al abrir el chat.
+- Etiquetas para los modelos de nube (ej. "sin restricción", "profesor"),
+  visibles en la lista del menú.
+- Al volver a agregar un modelo con otra etiqueta, se actualiza su etiqueta.
+- Botón para borrar modelos de nube desde el menú de inicio.
