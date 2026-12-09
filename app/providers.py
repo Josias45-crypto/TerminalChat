@@ -60,3 +60,25 @@ def chat_stream(base_url, modelo, mensajes, api_key=None):
             delta = opciones[0]["delta"].get("content")
             if delta:
                 yield delta
+
+
+def modelos_disponibles(cfg):
+    """Lista todos los modelos usables (locales + nube) con sus datos."""
+    provs = proveedores(cfg)
+    entradas = []
+    if ollama_activo():
+        for m in modelos_ollama():
+            entradas.append({
+                "proveedor": "ollama", "modelo": m, "local": True,
+                "base_url": provs["ollama"]["base_url"], "api_key": None,
+                "etiqueta": ""})
+    for item in cfg["modelos_nube"]:
+        prov = item["proveedor"]
+        if prov not in provs:
+            continue
+        entradas.append({
+            "proveedor": prov, "modelo": item["modelo"],
+            "local": provs[prov]["local"], "base_url": provs[prov]["base_url"],
+            "api_key": cfg["api_keys"].get(prov),
+            "etiqueta": item.get("etiqueta", "")})
+    return entradas

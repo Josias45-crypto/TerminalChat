@@ -2,19 +2,58 @@
 from textual import work
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Button, Footer, Input, Label, Markdown, Select, Static, TextArea
+from textual.screen import ModalScreen
+from textual.widgets import (Button, Footer, Input, Label, Markdown, OptionList,
+                             Select, Static, TextArea)
+from textual.widgets.option_list import Option
 
 from app import storage, temas
-from app.providers import chat_stream
+from app.providers import chat_stream, modelos_disponibles
 
 
 class Mensaje(Static):
     """Burbuja de lo que escribe el usuario."""
 
 
+class SelectorModelo(ModalScreen):
+    """Ventana flotante para cambiar de modelo sin salir del chat."""
+
+    def __init__(self, entradas):
+        super().__init__()
+        self.entradas = entradas
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="modal"):
+            yield Label("Cambiar modelo (Enter elige, Esc cancela)")
+            yield OptionList(id="modal-lista")
+            yield Button("Cancelar", id="modal-cancelar")
+
+    def on_mount(self):
+        lista = self.query_one("#modal-lista", OptionList)
+        for e in self.entradas:
+            icono = "🔒" if e["local"] else "☁"
+            texto = f"{icono} {e['proveedor']} : {e['modelo']}"
+            if e["etiqueta"]:
+                texto += f"  「{e['etiqueta']}」"
+            lista.add_option(Option(texto))
+        if self.entradas:
+            lista.highlighted = 0
+        lista.focus()
+
+    def on_option_list_option_selected(self, evento):
+        self.dismiss(self.entradas[evento.option_index])
+
+    def on_button_pressed(self, evento):
+        self.dismiss(None)
+
+    def key_escape(self):
+        self.dismiss(None)
+
+
 class ChatApp(App):
     CSS_PATH = "tema.tcss"
     BINDINGS = [
+        ("ctrl+m", "cambiar_modelo", "Cambiar modelo"),
         ("ctrl+l", "limpiar", "Limpiar chat"),
         ("ctrl+s", "guardar", "Guardar personalidad"),
         ("ctrl+q", "quit", "Salir"),
@@ -31,8 +70,7 @@ class ChatApp(App):
         self.personalidades = {}
 
     def compose(self) -> ComposeResult:
-        modo = "🔒 LOCAL" if self.local else "☁ NUBE"
-        yield Static(f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo}", id="barra")
+        yield Static(self._barra_texto(), id="barra")
         with Horizontal(id="cuerpo"):
             with Vertical(id="zona-chat"):
                 yield VerticalScroll(id="chat")
@@ -51,11 +89,34 @@ class ChatApp(App):
                     yield Button("Borrar", id="btn-borrar")
         yield Footer()
 
+    def _barra_texto(self):
+        modo = "🔒 LOCAL" if self.local else "☁ NUBE"
+        return f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo}"
+
     def on_mount(self):
         temas.aplicar(self)
         ultima = storage.cargar_config().get("ultima_personalidad")
         self.recargar_personalidades(elegir=ultima)
         self.query_one("#entrada").focus()
+
+    # ---------- Cambiar modelo ----------
+    def action_cambiar_modelo(self):
+        entradas = modelos_disponibles(storage.cargar_config())
+        if not entradas:
+            self.notify("No hay modelos disponibles", severity="warning")
+            return
+        self.push_screen(SelectorModelo(entradas), self._modelo_elegido)
+
+    def _modelo_elegido(self, e):
+        if not e:
+            return
+        self.proveedor = e["proveedor"]
+        self.modelo = e["modelo"]
+        self.base_url = e["base_url"]
+        self.api_key = e["api_key"]
+        self.local = e["local"]
+        self.query_one("#barra", Static).update(self._barra_texto())
+        self.notify(f"Modelo: {self.modelo}")
 
     # ---------- Personalidades ----------
     def recargar_personalidades(self, elegir=None):
