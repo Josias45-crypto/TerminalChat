@@ -14,7 +14,7 @@ class MenuApp(App):
 
     def __init__(self):
         super().__init__()
-        self.entradas = []       # cada modelo disponible, con todos sus datos
+        self.entradas = []
 
     def compose(self) -> ComposeResult:
         yield Static(" TerminalChat │ MENÚ DE INICIO", id="barra")
@@ -22,12 +22,15 @@ class MenuApp(App):
             with Vertical(id="zona-chat"):
                 yield Label("MODELOS DISPONIBLES")
                 yield OptionList(id="modelos")
-                yield Button("Entrar al chat", id="btn-entrar")
+                with Horizontal(id="menu-botones"):
+                    yield Button("Entrar al chat", id="btn-entrar")
+                    yield Button("Borrar modelo", id="btn-del")
             with Vertical(id="panel"):
                 yield Label("AGREGAR MODELO DE NUBE")
                 yield Input(placeholder="proveedor (ej: openrouter)", id="prov")
                 yield Input(placeholder="base_url (vacío si ya existe)", id="url")
                 yield Input(placeholder="modelo", id="mod")
+                yield Input(placeholder="etiqueta (ej: sin restricción)", id="etiqueta")
                 yield Input(placeholder="API key", password=True, id="key")
                 yield Button("Guardar modelo", id="btn-add")
         yield Footer()
@@ -43,7 +46,8 @@ class MenuApp(App):
             for m in modelos_ollama():
                 self.entradas.append({
                     "proveedor": "ollama", "modelo": m, "local": True,
-                    "base_url": provs["ollama"]["base_url"], "api_key": None})
+                    "base_url": provs["ollama"]["base_url"], "api_key": None,
+                    "etiqueta": ""})
         for item in cfg["modelos_nube"]:
             prov = item["proveedor"]
             if prov not in provs:
@@ -51,12 +55,16 @@ class MenuApp(App):
             self.entradas.append({
                 "proveedor": prov, "modelo": item["modelo"],
                 "local": provs[prov]["local"], "base_url": provs[prov]["base_url"],
-                "api_key": cfg["api_keys"].get(prov)})
+                "api_key": cfg["api_keys"].get(prov),
+                "etiqueta": item.get("etiqueta", "")})
         lista = self.query_one("#modelos", OptionList)
         lista.clear_options()
         for e in self.entradas:
             icono = "🔒" if e["local"] else "☁"
-            lista.add_option(Option(f"{icono} {e['proveedor']} : {e['modelo']}"))
+            texto = f"{icono} {e['proveedor']} : {e['modelo']}"
+            if e["etiqueta"]:
+                texto += f"  「{e['etiqueta']}」"
+            lista.add_option(Option(texto))
         if self.entradas:
             lista.highlighted = 0
 
@@ -65,21 +73,42 @@ class MenuApp(App):
             self.entrar()
         elif evento.button.id == "btn-add":
             self.agregar()
+        elif evento.button.id == "btn-del":
+            self.borrar()
 
     def on_option_list_option_selected(self, evento):
         self.exit(self.entradas[evento.option_index])
 
-    def entrar(self):
+    def _seleccionado(self):
         idx = self.query_one("#modelos", OptionList).highlighted
         if idx is None:
+            return None
+        return self.entradas[idx]
+
+    def entrar(self):
+        e = self._seleccionado()
+        if e is None:
             self.notify("No hay modelo seleccionado", severity="warning")
             return
-        self.exit(self.entradas[idx])
+        self.exit(e)
+
+    def borrar(self):
+        e = self._seleccionado()
+        if e is None:
+            self.notify("No hay modelo seleccionado", severity="warning")
+            return
+        if e["local"]:
+            self.notify("Los modelos locales se gestionan desde Ollama", severity="warning")
+            return
+        storage.borrar_modelo_nube(e["proveedor"], e["modelo"])
+        self.notify(f"'{e['modelo']}' borrado")
+        self.recargar()
 
     def agregar(self):
         prov = self.query_one("#prov", Input).value.strip()
         url = self.query_one("#url", Input).value.strip()
         mod = self.query_one("#mod", Input).value.strip()
+        etiqueta = self.query_one("#etiqueta", Input).value.strip()
         key = self.query_one("#key", Input).value.strip()
         if not prov or not mod:
             self.notify("Faltan proveedor y modelo", severity="warning")
@@ -88,8 +117,8 @@ class MenuApp(App):
             storage.agregar_proveedor(prov, url, local=False)
         if key:
             storage.guardar_api_key(prov, key)
-        storage.agregar_modelo_nube(prov, mod)
-        for campo in ("prov", "url", "mod", "key"):
+        storage.agregar_modelo_nube(prov, mod, etiqueta)
+        for campo in ("prov", "url", "mod", "etiqueta", "key"):
             self.query_one(f"#{campo}", Input).value = ""
         self.notify(f"Modelo '{mod}' agregado")
         self.recargar()

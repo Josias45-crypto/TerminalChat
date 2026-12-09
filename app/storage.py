@@ -11,9 +11,9 @@ ARCHIVO_CONFIG = DIR_CONFIG / "config.json"
 
 CONFIG_INICIAL = {
     "predeterminado": {"proveedor": "ollama", "modelo": "gemma3:4b"},
-    "api_keys": {},            # {"openrouter": "sk-...", "groq": "gsk_..."}
-    "modelos_nube": [],        # [{"proveedor": "openrouter", "modelo": "..."}]
-    "proveedores_extra": {},   # {"together": {"base_url": "...", "local": False}}
+    "api_keys": {},
+    "modelos_nube": [],        # [{"proveedor":..,"modelo":..,"etiqueta":..}]
+    "proveedores_extra": {},
 }
 
 # ---------- Personalidades ----------
@@ -41,7 +41,6 @@ def borrar_personalidad(nombre):
 
 
 def prompt_sistema(p):
-    """Convierte una personalidad en el mensaje 'system' para el modelo."""
     texto = p.get("personalidad", "").strip()
     if p.get("reglas", "").strip():
         texto += "\n\nReglas que debes cumplir siempre:\n" + p["reglas"].strip()
@@ -60,7 +59,7 @@ def cargar_config():
     if not ARCHIVO_CONFIG.exists():
         guardar_config(CONFIG_INICIAL)
     cfg = json.loads(ARCHIVO_CONFIG.read_text(encoding="utf-8"))
-    for clave, valor in CONFIG_INICIAL.items():   # completa claves nuevas
+    for clave, valor in CONFIG_INICIAL.items():
         cfg.setdefault(clave, valor)
     return cfg
 
@@ -72,23 +71,36 @@ def guardar_api_key(proveedor, key):
 
 
 def agregar_proveedor(nombre, base_url, local=False):
-    """Registra un proveedor nuevo (cualquiera compatible con OpenAI)."""
     cfg = cargar_config()
     cfg["proveedores_extra"][nombre.strip()] = {
         "base_url": base_url.strip(), "local": local}
     guardar_config(cfg)
 
 
-def agregar_modelo_nube(proveedor, modelo):
+def agregar_modelo_nube(proveedor, modelo, etiqueta=""):
+    """Guarda un modelo de nube con etiqueta. Si ya existe, actualiza la etiqueta."""
     cfg = cargar_config()
-    item = {"proveedor": proveedor, "modelo": modelo.strip()}
-    if item not in cfg["modelos_nube"]:
-        cfg["modelos_nube"].append(item)
-        guardar_config(cfg)
+    modelo = modelo.strip()
+    for m in cfg["modelos_nube"]:
+        if m["proveedor"] == proveedor and m["modelo"] == modelo:
+            m["etiqueta"] = etiqueta.strip()
+            guardar_config(cfg)
+            return
+    cfg["modelos_nube"].append(
+        {"proveedor": proveedor, "modelo": modelo, "etiqueta": etiqueta.strip()})
+    guardar_config(cfg)
+
+
+def borrar_modelo_nube(proveedor, modelo):
+    cfg = cargar_config()
+    cfg["modelos_nube"] = [
+        m for m in cfg["modelos_nube"]
+        if not (m["proveedor"] == proveedor and m["modelo"] == modelo)
+    ]
+    guardar_config(cfg)
 
 
 def guardar_ultima(nombre):
-    """Recuerda la última personalidad usada."""
     cfg = cargar_config()
     cfg["ultima_personalidad"] = nombre
     guardar_config(cfg)

@@ -28,3 +28,8 @@ Footer { background: #001a00; }
 
 #modelos { background: #000000; color: #00ff41; border: round #005f00; height: 1fr; }
 #modelos > .option-list--option-highlighted { background: #00ff41; color: #000000; }
+
+#menu-botones { height: 3; margin-top: 1; }
+#menu-botones Button { width: 1fr; margin-right: 1; }
+#btn-del { background: #3b0000; color: #ff6b6b; }
+#btn-del:hover { background: #ff3b3b; color: #000000; }
