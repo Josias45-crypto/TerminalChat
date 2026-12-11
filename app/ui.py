@@ -1,7 +1,7 @@
 """Interfaz de chat estilo hacker con panel lateral de personalidad."""
 from textual import work
-from textual.binding import Binding
 from textual.app import App, ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import (Button, Footer, Input, Label, Markdown, OptionList,
@@ -14,6 +14,20 @@ from app.providers import chat_stream, modelos_disponibles
 
 class Mensaje(Static):
     """Burbuja de lo que escribe el usuario."""
+
+
+class EntradaChat(TextArea):
+    """Cuadro de mensaje multilínea: Enter envía, Shift+Enter o Ctrl+J salta línea."""
+
+    def on_key(self, event):
+        if event.key == "enter":
+            event.prevent_default()
+            event.stop()
+            self.app.enviar_desde_entrada()
+        elif event.key in ("shift+enter", "ctrl+j"):
+            event.prevent_default()
+            event.stop()
+            self.insert("\n")
 
 
 class SelectorModelo(ModalScreen):
@@ -58,9 +72,7 @@ class ChatApp(App):
     BINDINGS = [
         Binding("ctrl+e", "toggle_panel", "Personalidad", priority=True),
         ("ctrl+m", "cambiar_modelo", "Cambiar modelo"),
-        ("ctrl+y", "copiar", "Copiar respuesta"),
         ("ctrl+l", "limpiar", "Limpiar chat"),
-        ("ctrl+s", "guardar", "Guardar personalidad"),
         ("ctrl+q", "quit", "Salir"),
     ]
 
@@ -79,7 +91,7 @@ class ChatApp(App):
         with Horizontal(id="cuerpo"):
             with Vertical(id="zona-chat"):
                 yield VerticalScroll(id="chat")
-                yield Input(placeholder="> escribe y presiona Enter...", id="entrada")
+                yield EntradaChat(id="entrada")
             with Vertical(id="panel"):
                 yield Label("PERSONALIDAD")
                 yield Select([], id="selector", prompt="(elige una)")
@@ -104,20 +116,14 @@ class ChatApp(App):
         self.recargar_personalidades(elegir=ultima)
         if storage.cargar_config().get("panel_oculto", False):
             self.query_one("#panel").add_class("oculto")
-        self.query_one("#entrada").focus()
+        entrada = self.query_one("#entrada", EntradaChat)
+        entrada.border_title = "Enter envía · Shift+Enter o Ctrl+J salta línea"
+        entrada.focus()
 
     def action_toggle_panel(self):
         panel = self.query_one("#panel")
         panel.toggle_class("oculto")
         storage.guardar_panel(panel.has_class("oculto"))
-
-    def action_copiar(self):
-        for m in reversed(self.historial):
-            if m["role"] == "assistant":
-                self.copy_to_clipboard(m["content"])
-                self.notify("Última respuesta copiada")
-                return
-        self.notify("Nada que copiar", severity="warning")
 
     # ---------- Cambiar modelo ----------
     def action_cambiar_modelo(self):
@@ -206,12 +212,13 @@ class ChatApp(App):
         chat.mount(widget)
         chat.scroll_end(animate=False)
 
-    def on_input_submitted(self, evento: Input.Submitted):
-        if evento.input.id != "entrada" or not evento.value.strip():
+    def enviar_desde_entrada(self):
+        entrada = self.query_one("#entrada", EntradaChat)
+        texto = entrada.text.strip()
+        if not texto:
             return
-        texto = evento.value.strip()
-        evento.input.value = ""
-        evento.input.disabled = True
+        entrada.text = ""
+        entrada.disabled = True
         self.agregar_tu(texto)
         self.historial.append({"role": "user", "content": texto})
         sistema = storage.prompt_sistema({
@@ -237,7 +244,7 @@ class ChatApp(App):
         self.call_from_thread(self.desbloquear)
 
     def desbloquear(self):
-        entrada = self.query_one("#entrada", Input)
+        entrada = self.query_one("#entrada", EntradaChat)
         entrada.disabled = False
         entrada.focus()
 

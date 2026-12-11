@@ -53,3 +53,7 @@ SelectorModelo { align: center middle; }
 #modal-cancelar:hover { background: $primary; color: $background; }
 
 #panel.oculto { display: none; }
+
+#entrada { height: 5; }
+
+#entrada { height: 5; }
