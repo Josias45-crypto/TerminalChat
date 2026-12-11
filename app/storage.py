@@ -118,3 +118,13 @@ def guardar_panel(oculto):
     cfg = cargar_config()
     cfg["panel_oculto"] = bool(oculto)
     guardar_config(cfg)
+
+
+def guardar_voz(activa=None, genero=None):
+    """Recuerda si la voz está activa y qué voz (masculina/femenina)."""
+    cfg = cargar_config()
+    if activa is not None:
+        cfg["voz_activa"] = bool(activa)
+    if genero is not None:
+        cfg["voz_genero"] = genero
+    guardar_config(cfg)

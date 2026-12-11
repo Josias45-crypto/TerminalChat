@@ -8,7 +8,7 @@ from textual.widgets import (Button, Footer, Input, Label, Markdown, OptionList,
                              Select, Static, TextArea)
 from textual.widgets.option_list import Option
 
-from app import storage, temas
+from app import storage, temas, voz
 from app.providers import chat_stream, modelos_disponibles
 
 
@@ -71,6 +71,9 @@ class ChatApp(App):
     CSS_PATH = "tema.tcss"
     BINDINGS = [
         Binding("ctrl+e", "toggle_panel", "Personalidad", priority=True),
+        ("ctrl+r", "grabar", "Hablar"),
+        ("ctrl+b", "toggle_voz", "Voz on/off"),
+        ("ctrl+g", "cambiar_voz", "Voz H/M"),
         ("ctrl+m", "cambiar_modelo", "Cambiar modelo"),
         ("ctrl+l", "limpiar", "Limpiar chat"),
         ("ctrl+q", "quit", "Salir"),
@@ -85,6 +88,9 @@ class ChatApp(App):
         self.local = local
         self.historial = []
         self.personalidades = {}
+        self.grabando = False
+        self.voz_activa = False
+        self.voz_genero = "masculina"
 
     def compose(self) -> ComposeResult:
         yield Static(self._barra_texto(), id="barra")
@@ -108,22 +114,62 @@ class ChatApp(App):
 
     def _barra_texto(self):
         modo = "🔒 LOCAL" if self.local else "☁ NUBE"
-        return f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo}"
+        voz_txt = f"🔊{self.voz_genero[:4]}" if self.voz_activa else "🔇"
+        return f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo} │ {voz_txt}"
 
     def on_mount(self):
         temas.aplicar(self)
-        ultima = storage.cargar_config().get("ultima_personalidad")
-        self.recargar_personalidades(elegir=ultima)
-        if storage.cargar_config().get("panel_oculto", False):
+        cfg = storage.cargar_config()
+        self.voz_activa = cfg.get("voz_activa", False)
+        self.voz_genero = cfg.get("voz_genero", "masculina")
+        self.recargar_personalidades(elegir=cfg.get("ultima_personalidad"))
+        if cfg.get("panel_oculto", False):
             self.query_one("#panel").add_class("oculto")
         entrada = self.query_one("#entrada", EntradaChat)
         entrada.border_title = "Enter envía · Shift+Enter o Ctrl+J salta línea"
         entrada.focus()
+        self.query_one("#barra", Static).update(self._barra_texto())
 
     def action_toggle_panel(self):
         panel = self.query_one("#panel")
         panel.toggle_class("oculto")
         storage.guardar_panel(panel.has_class("oculto"))
+
+    # ---------- Voz ----------
+    def action_grabar(self):
+        if not self.grabando:
+            voz.iniciar_grabacion()
+            self.grabando = True
+            self.notify("🎤 Grabando... Ctrl+R para enviar")
+        else:
+            self.grabando = False
+            self.notify("Transcribiendo...")
+            self._transcribir()
+
+    @work(thread=True)
+    def _transcribir(self):
+        texto = voz.parar_y_transcribir()
+        if texto:
+            self.call_from_thread(self._poner_y_enviar, texto)
+        else:
+            self.call_from_thread(self.notify, "No se entendió", severity="warning")
+
+    def _poner_y_enviar(self, texto):
+        entrada = self.query_one("#entrada", EntradaChat)
+        entrada.text = texto
+        self.enviar_desde_entrada()
+
+    def action_toggle_voz(self):
+        self.voz_activa = not self.voz_activa
+        storage.guardar_voz(activa=self.voz_activa)
+        self.query_one("#barra", Static).update(self._barra_texto())
+        self.notify("Voz activada" if self.voz_activa else "Voz desactivada")
+
+    def action_cambiar_voz(self):
+        self.voz_genero = "femenina" if self.voz_genero == "masculina" else "masculina"
+        storage.guardar_voz(genero=self.voz_genero)
+        self.query_one("#barra", Static).update(self._barra_texto())
+        self.notify(f"Voz: {self.voz_genero}")
 
     # ---------- Cambiar modelo ----------
     def action_cambiar_modelo(self):
@@ -218,35 +264,36 @@ class ChatApp(App):
         if not texto:
             return
         entrada.text = ""
-        entrada.disabled = True
         self.agregar_tu(texto)
         self.historial.append({"role": "user", "content": texto})
         sistema = storage.prompt_sistema({
             "personalidad": self.query_one("#personalidad", TextArea).text,
             "reglas": self.query_one("#reglas", TextArea).text,
         })
-        mensajes = ([{"role": "system", "content": sistema}] if sistema else []) + self.historial
+        mensajes = ([{"role": "system", "content": sistema}] if sistema else []) + list(self.historial)
         burbuja = self.agregar_ia()
-        self.responder(burbuja, mensajes)
+        self.responder(burbuja, mensajes, self.voz_activa, self.voz_genero)
 
     @work(thread=True)
-    def responder(self, burbuja, mensajes):
+    def responder(self, burbuja, mensajes, hablar_on, genero):
         texto = ""
+        buffer_voz = ""
         try:
             for trozo in chat_stream(self.base_url, self.modelo, mensajes, self.api_key):
                 texto += trozo
                 self.call_from_thread(burbuja.update, texto)
                 self.call_from_thread(self.query_one("#chat").scroll_end, animate=False)
+                if hablar_on:
+                    buffer_voz += trozo
+                    frases, buffer_voz = voz.extraer_frases(buffer_voz)
+                    for f in frases:
+                        voz.encolar(f, genero)
+            if hablar_on and buffer_voz.strip():
+                voz.encolar(buffer_voz, genero)
             self.historial.append({"role": "assistant", "content": texto})
         except Exception as e:
             self.call_from_thread(burbuja.update, f"**[ERROR]** {e}")
             self.historial.pop()
-        self.call_from_thread(self.desbloquear)
-
-    def desbloquear(self):
-        entrada = self.query_one("#entrada", EntradaChat)
-        entrada.disabled = False
-        entrada.focus()
 
     def action_limpiar(self):
         self.historial.clear()

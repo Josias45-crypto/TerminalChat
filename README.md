@@ -102,3 +102,43 @@ Se ejecuta dentro de un Ubuntu sobre Termux.
   copiar la última respuesta.
 - Ollama (modelos locales) normalmente no corre en el celular; usa modelos de
   nube (OpenRouter, etc.).
+
+## Voz (conversación hablada)
+La app puede hablarte (TTS con Piper) y escucharte (STT con faster-whisper),
+todo offline. Por ahora en la laptop (Linux con audio).
+
+### Requisitos de voz
+- Audio del sistema: `aplay` y `arecord` (vienen en `alsa-utils`):
+      sudo apt install alsa-utils
+- Las librerías ya están en requirements.txt (piper-tts y faster-whisper):
+      pip install -r requirements.txt
+
+### Descargar las voces
+Las voces no se suben a GitHub; descárgalas en la carpeta `voces/`:
+
+    mkdir -p voces
+    # Voz masculina (es_ES-davefx)
+    wget -O voces/es_ES-davefx-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx
+    wget -O voces/es_ES-davefx-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json
+    # Voz femenina (es_MX-claude)
+    wget -O voces/es_MX-claude-high.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high/es_MX-claude-high.onnx
+    wget -O voces/es_MX-claude-high.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high/es_MX-claude-high.onnx.json
+
+La primera vez que uses el micrófono, faster-whisper descarga solo el modelo
+`base` (~140 MB).
+
+### Cómo funciona
+- La respuesta siempre se escribe en el chat; si la voz está activa, además la
+  lee en alto, frase por frase, mientras se escribe.
+- El cuadro de texto nunca se bloquea: puedes escribir o enviar aunque la IA
+  siga respondiendo o hablando.
+
+## Atajos
+- Enter: enviar · Shift+Enter o Ctrl+J: salto de línea
+- Ctrl+R: hablar (pulsas, hablas, pulsas otra vez para enviar)
+- Ctrl+B: activar/desactivar la voz de respuesta
+- Ctrl+G: cambiar voz hombre/mujer
+- Ctrl+E: mostrar/ocultar el panel de personalidad
+- Ctrl+M: cambiar de modelo sin salir
+- Ctrl+L: limpiar el chat
+- Ctrl+Q: salir
