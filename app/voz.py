@@ -8,10 +8,12 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_VOCES = RAIZ / "voces"
 
-VOCES = {
-    "masculina": DIR_VOCES / "es_ES-davefx-medium.onnx",
-    "femenina": DIR_VOCES / "es_MX-claude-high.onnx",
-}
+CATALOGO = [
+    {"clave": "davefx",   "etiqueta": "Hombre · David (España)",   "archivo": "es_ES-davefx-medium.onnx"},
+    {"clave": "ald",      "etiqueta": "Hombre · Ald (México)",     "archivo": "es_MX-ald-medium.onnx"},
+    {"clave": "claude",   "etiqueta": "Mujer · Claude (México)",   "archivo": "es_MX-claude-high.onnx"},
+    {"clave": "sharvard", "etiqueta": "Mujer · Sharvard (España)", "archivo": "es_ES-sharvard-medium.onnx"},
+]
 
 WAV_SALIDA = "/tmp/tc_voz.wav"
 WAV_ENTRADA = "/tmp/tc_in.wav"
@@ -20,6 +22,18 @@ _modelo_stt = None
 _proc_grab = None
 _cola = queue.Queue()
 _worker = None
+
+
+def _ruta(clave):
+    for v in CATALOGO:
+        if v["clave"] == clave:
+            return DIR_VOCES / v["archivo"]
+    return DIR_VOCES / CATALOGO[0]["archivo"]
+
+
+def voces_disponibles():
+    """Voces del catálogo que están descargadas."""
+    return [v for v in CATALOGO if (DIR_VOCES / v["archivo"]).exists()]
 
 
 def _stt():
@@ -36,8 +50,8 @@ def _limpiar(texto):
     return t.strip()
 
 
-def _reproducir(texto, genero):
-    voz = VOCES.get(genero, VOCES["masculina"])
+def _reproducir(texto, clave):
+    voz = _ruta(clave)
     texto = _limpiar(texto)
     if not voz.exists() or not texto:
         return
@@ -50,24 +64,22 @@ def _reproducir(texto, genero):
 
 def _consumidor():
     while True:
-        texto, genero = _cola.get()
+        texto, clave = _cola.get()
         try:
-            _reproducir(texto, genero)
+            _reproducir(texto, clave)
         finally:
             _cola.task_done()
 
 
-def encolar(texto, genero="masculina"):
-    """Agrega una frase a la cola de voz (se reproducen en orden, en segundo plano)."""
+def encolar(texto, clave="davefx"):
     global _worker
     if _worker is None:
         _worker = threading.Thread(target=_consumidor, daemon=True)
         _worker.start()
-    _cola.put((texto, genero))
+    _cola.put((texto, clave))
 
 
 def extraer_frases(buffer):
-    """Separa frases completas del buffer; devuelve (frases, resto)."""
     frases = []
     while True:
         m = re.search(r"[.!?\n]+", buffer)
@@ -80,9 +92,8 @@ def extraer_frases(buffer):
     return frases, buffer
 
 
-def hablar(texto, genero="masculina"):
-    """Lee el texto completo de una (bloqueante). Para pruebas."""
-    _reproducir(texto, genero)
+def hablar(texto, clave="davefx"):
+    _reproducir(texto, clave)
 
 
 def iniciar_grabacion():

@@ -128,3 +128,13 @@ def guardar_voz(activa=None, genero=None):
     if genero is not None:
         cfg["voz_genero"] = genero
     guardar_config(cfg)
+
+
+def guardar_voz(activa=None, clave=None):
+    """Recuerda si la voz está activa y qué voz (por clave)."""
+    cfg = cargar_config()
+    if activa is not None:
+        cfg["voz_activa"] = bool(activa)
+    if clave is not None:
+        cfg["voz"] = clave
+    guardar_config(cfg)

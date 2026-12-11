@@ -142,3 +142,16 @@ La primera vez que uses el micrófono, faster-whisper descarga solo el modelo
 - Ctrl+M: cambiar de modelo sin salir
 - Ctrl+L: limpiar el chat
 - Ctrl+Q: salir
+
+### Más voces (opcional)
+Voces fluidas adicionales en español:
+
+    # Hombre - Ald (México)
+    wget -O voces/es_MX-ald-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx
+    wget -O voces/es_MX-ald-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json
+    # Mujer - Sharvard (España)
+    wget -O voces/es_ES-sharvard-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx
+    wget -O voces/es_ES-sharvard-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx.json
+
+Con varias voces descargadas, **Ctrl+G** abre un selector para elegir entre
+todas (hombres y mujeres). La elección queda guardada.

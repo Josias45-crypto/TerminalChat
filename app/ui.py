@@ -30,34 +30,31 @@ class EntradaChat(TextArea):
             self.insert("\n")
 
 
-class SelectorModelo(ModalScreen):
-    """Ventana flotante para cambiar de modelo sin salir del chat."""
+class SelectorLista(ModalScreen):
+    """Ventana flotante genérica: elige un elemento de una lista de (etiqueta, dato)."""
 
-    def __init__(self, entradas):
+    def __init__(self, titulo, elementos):
         super().__init__()
-        self.entradas = entradas
+        self.titulo = titulo
+        self.elementos = elementos  # [(etiqueta, dato), ...]
 
     def compose(self) -> ComposeResult:
         with Vertical(id="modal"):
-            yield Label("Cambiar modelo (Enter elige, Esc cancela)")
+            yield Label(self.titulo)
             yield OptionList(id="modal-lista")
             yield Button("Cancelar", id="modal-cancelar")
 
     def on_mount(self):
         lista = self.query_one("#modal-lista", OptionList)
-        for e in self.entradas:
-            icono = "🔒" if e["local"] else "☁"
-            texto = f"{icono} {e['proveedor']} : {e['modelo']}"
-            if e["etiqueta"]:
-                texto += f"  「{e['etiqueta']}」"
-            lista.add_option(Option(texto))
-        if self.entradas:
+        for etiqueta, _ in self.elementos:
+            lista.add_option(Option(etiqueta))
+        if self.elementos:
             lista.highlighted = 0
         lista.focus()
 
     def on_option_list_option_selected(self, evento):
         evento.stop()
-        self.dismiss(self.entradas[evento.option_index])
+        self.dismiss(self.elementos[evento.option_index][1])
 
     def on_button_pressed(self, evento):
         evento.stop()
@@ -73,7 +70,7 @@ class ChatApp(App):
         Binding("ctrl+e", "toggle_panel", "Personalidad", priority=True),
         ("ctrl+r", "grabar", "Hablar"),
         ("ctrl+b", "toggle_voz", "Voz on/off"),
-        ("ctrl+g", "cambiar_voz", "Voz H/M"),
+        ("ctrl+g", "cambiar_voz", "Elegir voz"),
         ("ctrl+m", "cambiar_modelo", "Cambiar modelo"),
         ("ctrl+l", "limpiar", "Limpiar chat"),
         ("ctrl+q", "quit", "Salir"),
@@ -90,7 +87,7 @@ class ChatApp(App):
         self.personalidades = {}
         self.grabando = False
         self.voz_activa = False
-        self.voz_genero = "masculina"
+        self.voz_clave = "davefx"
 
     def compose(self) -> ComposeResult:
         yield Static(self._barra_texto(), id="barra")
@@ -114,14 +111,14 @@ class ChatApp(App):
 
     def _barra_texto(self):
         modo = "🔒 LOCAL" if self.local else "☁ NUBE"
-        voz_txt = f"🔊{self.voz_genero[:4]}" if self.voz_activa else "🔇"
+        voz_txt = f"🔊{self.voz_clave}" if self.voz_activa else "🔇"
         return f" TerminalChat │ {self.proveedor}:{self.modelo} │ {modo} │ {voz_txt}"
 
     def on_mount(self):
         temas.aplicar(self)
         cfg = storage.cargar_config()
         self.voz_activa = cfg.get("voz_activa", False)
-        self.voz_genero = cfg.get("voz_genero", "masculina")
+        self.voz_clave = cfg.get("voz", "davefx")
         self.recargar_personalidades(elegir=cfg.get("ultima_personalidad"))
         if cfg.get("panel_oculto", False):
             self.query_one("#panel").add_class("oculto")
@@ -166,10 +163,21 @@ class ChatApp(App):
         self.notify("Voz activada" if self.voz_activa else "Voz desactivada")
 
     def action_cambiar_voz(self):
-        self.voz_genero = "femenina" if self.voz_genero == "masculina" else "masculina"
-        storage.guardar_voz(genero=self.voz_genero)
+        voces = voz.voces_disponibles()
+        if not voces:
+            self.notify("No hay voces descargadas", severity="warning")
+            return
+        elementos = [(v["etiqueta"], v["clave"]) for v in voces]
+        self.push_screen(SelectorLista("Elige una voz (Esc cancela)", elementos),
+                         self._voz_elegida)
+
+    def _voz_elegida(self, clave):
+        if not clave:
+            return
+        self.voz_clave = clave
+        storage.guardar_voz(clave=clave)
         self.query_one("#barra", Static).update(self._barra_texto())
-        self.notify(f"Voz: {self.voz_genero}")
+        self.notify(f"Voz: {clave}")
 
     # ---------- Cambiar modelo ----------
     def action_cambiar_modelo(self):
@@ -177,7 +185,15 @@ class ChatApp(App):
         if not entradas:
             self.notify("No hay modelos disponibles", severity="warning")
             return
-        self.push_screen(SelectorModelo(entradas), self._modelo_elegido)
+        elementos = []
+        for e in entradas:
+            icono = "🔒" if e["local"] else "☁"
+            etq = f"{icono} {e['proveedor']} : {e['modelo']}"
+            if e["etiqueta"]:
+                etq += f"  「{e['etiqueta']}」"
+            elementos.append((etq, e))
+        self.push_screen(SelectorLista("Cambiar modelo (Esc cancela)", elementos),
+                         self._modelo_elegido)
 
     def _modelo_elegido(self, e):
         if not e:
@@ -272,10 +288,10 @@ class ChatApp(App):
         })
         mensajes = ([{"role": "system", "content": sistema}] if sistema else []) + list(self.historial)
         burbuja = self.agregar_ia()
-        self.responder(burbuja, mensajes, self.voz_activa, self.voz_genero)
+        self.responder(burbuja, mensajes, self.voz_activa, self.voz_clave)
 
     @work(thread=True)
-    def responder(self, burbuja, mensajes, hablar_on, genero):
+    def responder(self, burbuja, mensajes, hablar_on, clave):
         texto = ""
         buffer_voz = ""
         try:
@@ -287,9 +303,9 @@ class ChatApp(App):
                     buffer_voz += trozo
                     frases, buffer_voz = voz.extraer_frases(buffer_voz)
                     for f in frases:
-                        voz.encolar(f, genero)
+                        voz.encolar(f, clave)
             if hablar_on and buffer_voz.strip():
-                voz.encolar(buffer_voz, genero)
+                voz.encolar(buffer_voz, clave)
             self.historial.append({"role": "assistant", "content": texto})
         except Exception as e:
             self.call_from_thread(burbuja.update, f"**[ERROR]** {e}")
