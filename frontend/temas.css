@@ -184,6 +184,9 @@ html[data-tema]:not([data-tema="azul"]) .welcome-orbit,
 html[data-tema]:not([data-tema="azul"]) .core-symbol { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--t-acc) 35%, transparent)); }
 html[data-tema]:not([data-tema="azul"]) .welcome-tag { color: color-mix(in srgb, var(--t-acc2) 70%, var(--t-muted)); text-shadow: 0 0 12px color-mix(in srgb, var(--t-acc2) 35%, transparent); }
 html[data-tema]:not([data-tema="azul"]) .welcome-screen h1 { color: var(--t-text); text-shadow: 0 0 35px color-mix(in srgb, var(--t-acc) 15%, transparent); }
+html[data-tema]:not([data-tema="azul"]) .welcome-brand { color: var(--t-text); text-shadow: 0 0 22px color-mix(in srgb, var(--t-acc) 25%, transparent); }
+html[data-tema]:not([data-tema="azul"]) .welcome-brand span { color: var(--t-acc2); }
+html[data-tema]:not([data-tema="azul"]) .core-logo { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--t-acc) 50%, transparent)); }
 
 /* Caja de entrada */
 html[data-tema]:not([data-tema="azul"]) .composer-area { background: linear-gradient(transparent, color-mix(in srgb, var(--t-bg) 97%, transparent) 30%) !important; }
