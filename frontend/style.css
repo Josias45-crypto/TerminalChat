@@ -1557,3 +1557,304 @@ button {
   .welcome-brand { font-size: 40px; margin-bottom: 14px; }
   .welcome-screen:has(.welcome-brand) .welcome-bottom { margin-top: 24px; }
 }
+
+
+/* =====================================================
+   BLACK-CHAT — AJUSTES RESPONSIVE PARA MÓVIL
+   Solo afecta pantallas de hasta 640px.
+===================================================== */
+@media (max-width: 640px) {
+  html,
+  body {
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  #app,
+  #principal {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #principal {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Cabecera: permite que marca y controles ocupen varias filas. */
+  #cabecera {
+    min-height: 0;
+    height: auto;
+    padding: 10px 12px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .header-left {
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .header-identity {
+    min-width: 0;
+  }
+
+  .header-subtitle {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .header-right {
+    flex: 1 1 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .header-selects {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .select-wrap {
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .select-wrap > span {
+    display: inline;
+    font-size: 8px;
+  }
+
+  #modelo,
+  #personalidad,
+  .header-right select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    width: auto;
+    font-size: 10px;
+  }
+
+  #editarP {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Área de conversación: evita que los mensajes empujen el compositor. */
+  #mensajes {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px 11px;
+    overflow-x: hidden;
+    scrollbar-gutter: auto;
+  }
+
+  .msg {
+    max-width: 96%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Bienvenida: escala el logo y evita cortes del nombre. */
+  .welcome-screen {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 18px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .welcome-orbit:has(.core-logo) {
+    width: clamp(104px, 30vw, 130px);
+    height: clamp(104px, 30vw, 130px);
+    margin-bottom: 14px;
+  }
+
+  .core-logo {
+    width: clamp(70px, 21vw, 84px);
+    height: clamp(70px, 21vw, 84px);
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .welcome-brand {
+    max-width: 100%;
+    padding-left: 0;
+    font-size: clamp(25px, 8vw, 38px);
+    line-height: 1.12;
+    letter-spacing: .06em;
+    overflow-wrap: anywhere;
+  }
+
+  .welcome-tag {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 8px;
+    letter-spacing: .7px;
+  }
+
+  .welcome-bottom {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-top: 24px;
+    font-size: 7px;
+  }
+
+  /* Compositor: campo de escritura en su propia fila y controles debajo. */
+  .composer-area {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 8px 10px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .composer-meta,
+  .composer-bottom {
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    font-size: 7px;
+  }
+
+  #barra {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .input-prefix {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    padding-top: 10px;
+    font-size: 14px;
+  }
+
+  #entrada {
+    order: 1;
+    flex: 1 1 calc(100% - 34px);
+    width: calc(100% - 34px);
+    min-width: 0;
+    min-height: 48px;
+    height: 48px;
+    max-height: 140px;
+    padding: 10px 2px;
+    font-size: 16px; /* evita zoom automático en iOS */
+    line-height: 1.4;
+  }
+
+  /* Los controles generados por voz.js / imagenes.js / audio.js
+     se envuelven debajo del campo sin ocultarse. */
+  #voz-controles,
+  #btnAdj,
+  #barra > button,
+  #barra > select {
+    order: 2;
+    flex: 0 0 auto;
+    max-width: 100%;
+    min-height: 42px;
+  }
+
+  #voz-controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #voz-controles button,
+  #btnAdj,
+  #barra > button {
+    min-width: 42px;
+    min-height: 42px;
+    padding: 9px 11px;
+    touch-action: manipulation;
+  }
+
+  #selVoz {
+    min-width: 0;
+    width: min(145px, 38vw);
+    max-width: 100%;
+    min-height: 42px;
+    font-size: 12px;
+  }
+
+  #enviar {
+    order: 3;
+    flex: 1 1 120px;
+    min-width: 112px;
+    min-height: 44px;
+    height: 44px;
+    justify-content: center;
+    margin-left: auto;
+    padding: 0 12px;
+  }
+
+  /* El drawer queda sobre la interfaz y limitado al alto/ancho visible. */
+  #lateral {
+    width: min(290px, 86vw);
+    max-width: 86vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 60;
+  }
+
+  #fondoChats {
+    z-index: 55;
+  }
+
+  #panelP {
+    top: 10px;
+    right: 8px;
+    width: min(440px, calc(100% - 16px));
+    max-height: calc(100% - 20px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  #cabecera {
+    padding-inline: 9px;
+  }
+
+  .select-wrap {
+    flex-basis: 100%;
+  }
+
+  .welcome-brand {
+    font-size: clamp(23px, 7.5vw, 29px);
+    letter-spacing: .03em;
+  }
+
+  .composer-meta span:last-child,
+  .composer-bottom span:last-child {
+    display: none;
+  }
+
+  #selVoz {
+    width: min(125px, 34vw);
+  }
+}
