@@ -186,6 +186,7 @@ html[data-tema]:not([data-tema="azul"]) .welcome-tag { color: color-mix(in srgb,
 html[data-tema]:not([data-tema="azul"]) .welcome-screen h1 { color: var(--t-text); text-shadow: 0 0 35px color-mix(in srgb, var(--t-acc) 15%, transparent); }
 html[data-tema]:not([data-tema="azul"]) .welcome-brand { color: var(--t-text); text-shadow: 0 0 22px color-mix(in srgb, var(--t-acc) 25%, transparent); }
 html[data-tema]:not([data-tema="azul"]) .welcome-brand span { color: var(--t-acc2); }
+html[data-tema]:not([data-tema="azul"]) .brand-logo,
 html[data-tema]:not([data-tema="azul"]) .core-logo { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--t-acc) 50%, transparent)); }
 
 /* Caja de entrada */
