@@ -20,6 +20,18 @@
 
   let ocupado = false;
 
+  // Aviso discreto sobre la barra (sustituye a alert())
+  const aviso = document.createElement("div");
+  aviso.id = "avisoAudio"; aviso.setAttribute("role", "status"); aviso.setAttribute("aria-live", "polite");
+  barra.parentNode.insertBefore(aviso, barra);
+  let tAviso = null;
+  function avisar(txt, tipo, fijo) {
+    clearTimeout(tAviso);
+    aviso.textContent = txt;
+    aviso.className = "visible" + (tipo ? " " + tipo : "");
+    if (!fijo) tAviso = setTimeout(() => { aviso.className = ""; }, 4500);
+  }
+
   function insertar(texto) {
     const actual = entrada.value.trim();
     entrada.value = actual ? actual + "\n" + texto : texto;
@@ -29,24 +41,26 @@
 
   async function transcribir(files) {
     const audios = [...files].filter((f) => f.type.startsWith("audio/") || /\.(ogg|opus|m4a|mp3|wav|webm|aac|flac)$/i.test(f.name));
-    if (!audios.length || ocupado) return;
+    if (ocupado) return;
+    if (!audios.length) { avisar("Ese archivo no parece un audio (usa mp3, m4a, ogg, wav, webm…)", "error"); return; }
     ocupado = true;
     btn.textContent = "⏳"; btn.disabled = true;
     const placeholder = entrada.placeholder;
     entrada.placeholder = "Transcribiendo nota de voz…";
     try {
       for (const f of audios) {
-        if (f.size > MAX_MB * 1024 * 1024) { alert(`"${f.name}" pesa más de ${MAX_MB} MB`); continue; }
+        if (f.size > MAX_MB * 1024 * 1024) { avisar(`"${f.name}" pesa más de ${MAX_MB} MB`, "error"); continue; }
+        avisar(`🎵 Transcribiendo "${f.name}"…`, "", true);
         const fd = new FormData();
         fd.append("archivo", f, f.name || "audio.webm");
         const r = await fetch("/api/stt", { method: "POST", body: fd });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok || d.error) { alert(d.error || "No se pudo transcribir el audio"); continue; }
-        if (d.texto) insertar(d.texto);
-        else alert(`No se reconoció voz en "${f.name}"`);
+        if (!r.ok || d.error) { avisar(d.error || "No se pudo transcribir el audio", "error"); continue; }
+        if (d.texto) { insertar(d.texto); avisar("Audio transcrito ✓", "ok"); }
+        else avisar(`No se reconoció voz en "${f.name}"`, "error");
       }
     } catch (e) {
-      alert("Error al enviar el audio: " + e.message);
+      avisar("Error al enviar el audio: " + e.message, "error");
     } finally {
       ocupado = false;
       btn.textContent = "🎵"; btn.disabled = false;
@@ -70,7 +84,11 @@
   });
 
   const st = document.createElement("style");
-  st.textContent = "#barra.soltar-audio{outline:2px dashed var(--cyan);outline-offset:3px}#btnAudio:disabled{opacity:.6;cursor:wait}" +
+  st.textContent = ".composer-area{position:relative}#avisoAudio{position:absolute;left:50%;transform:translate(-50%,6px);top:-26px;max-width:min(520px,90%);" +
+    "padding:6px 12px;border-radius:6px;font:11px 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel,#0b1423);" +
+    "border:1px solid var(--border);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    "#avisoAudio.visible{opacity:1;transform:translate(-50%,0)}#avisoAudio.error{color:#ff8292;border-color:#ff829255}#avisoAudio.ok{color:var(--cyan)}" +
+    "#barra.soltar-audio{outline:2px dashed var(--cyan);outline-offset:3px}#btnAudio:disabled{opacity:.6;cursor:wait}" +
     "@media (max-width:600px){#btnAudio{display:none}}"; // en móvil la barra ya va justa
   document.head.appendChild(st);
 })();
