@@ -29,6 +29,11 @@
     #panelM .m-aviso.error { color:#ff8292; }
     #panelM .m-fila { display:grid; grid-template-columns:130px 1fr; gap:8px; }
     #panelM #mGuardar { background:var(--blue); border-color:var(--blue); color:#fff; }
+    #panelM .m-sep { border:none; border-top:1px solid var(--border); margin:6px 0 2px; }
+    #panelM .k-actual { color:var(--muted); font:11px 'JetBrains Mono', monospace; }
+    #panelM .k-actual b { color:var(--cyan); font-weight:500; }
+    #panelM .k-nuevo.oculto { display:none; }
+    #panelM #kGuardar { background:var(--blue); border-color:var(--blue); color:#fff; }
     @media (max-width:600px) { #principal > #panelM { top:73px; right:8px; padding:15px; } #panelM .m-fila { grid-template-columns:1fr; } }
   `;
   document.head.appendChild(st);
@@ -56,6 +61,31 @@
       <button id="mNuevo" type="button">＋ Nuevo</button>
       <button id="mGuardar" type="button">Añadir modelo</button>
       <button id="mCerrar" type="button">Cerrar</button>
+    </div>
+    <hr class="m-sep">
+    <div class="personality-heading">
+      <div>
+        <span class="panel-eyebrow">CREDENTIALS</span>
+        <h3>Proveedores y API keys</h3>
+      </div>
+      <div class="panel-symbol">⚿</div>
+    </div>
+    <div class="m-fila">
+      <div><label for="kProv">PROVEEDOR</label><select id="kProv"></select></div>
+      <div><label>KEY ACTUAL</label><div class="k-actual" id="kActual">—</div></div>
+    </div>
+    <div class="k-nuevo oculto">
+      <label for="kNombre">NOMBRE DEL PROVEEDOR NUEVO</label>
+      <input id="kNombre" placeholder="p. ej. mistral" autocomplete="off">
+    </div>
+    <label for="kUrl">BASE URL (compatible con OpenAI)</label>
+    <input id="kUrl" placeholder="https://api.ejemplo.com/v1" autocomplete="off">
+    <label for="kKey">NUEVA API KEY</label>
+    <input id="kKey" type="password" placeholder="Déjalo vacío para no cambiarla" autocomplete="new-password">
+    <div class="m-aviso k-aviso"></div>
+    <div class="pbtns">
+      <button id="kGuardar" type="button">Guardar proveedor</button>
+      <button id="kQuitar" type="button">Quitar key</button>
     </div>`;
   principal.appendChild(panel);
 
@@ -86,9 +116,10 @@
       lista.innerHTML = '<div class="m-vacio">No hay modelos de nube todavía.</div>';
       return;
     }
-    modelos.forEach((m, i) => {
+    modelos.forEach((m) => {
       const it = document.createElement("div");
-      it.className = "m-item" + (i === editando ? " editando" : "");
+      const esEditado = editando && editando.proveedor === m.proveedor && editando.modelo === m.modelo;
+      it.className = "m-item" + (esEditado ? " editando" : "");
       const t = document.createElement("span");
       t.className = "m-txt";
       const pv = document.createElement("span"); pv.className = "m-prov"; pv.textContent = m.proveedor;
@@ -98,7 +129,7 @@
       t.title = m.proveedor + " · " + m.modelo + (m.etiqueta ? " (" + m.etiqueta + ")" : "");
       const ed = document.createElement("button"); ed.type = "button"; ed.title = "Editar"; ed.textContent = "✎";
       ed.onclick = () => {
-        editando = i;
+        editando = { proveedor: m.proveedor, modelo: m.modelo };
         mProv.value = m.proveedor; mModelo.value = m.modelo; mEtiqueta.value = m.etiqueta || "";
         mGuardar.textContent = "Guardar cambios";
         avisoKey(); pintar(); mModelo.focus();
@@ -106,7 +137,8 @@
       const del = document.createElement("button"); del.type = "button"; del.className = "m-del"; del.title = "Eliminar"; del.textContent = "✕";
       del.onclick = async () => {
         if (!confirm("¿Eliminar " + m.modelo + "?")) return;
-        const r = await fetch("/api/modelos_nube/" + i, { method: "DELETE" });
+        const q = new URLSearchParams({ proveedor: m.proveedor, modelo: m.modelo });
+        const r = await fetch("/api/modelos-nube?" + q, { method: "DELETE" });
         if (!r.ok) { avisar((await r.json()).error || "No se pudo eliminar", true); return; }
         await recargar(); limpiarForm(); avisar("Modelo eliminado.");
       };
@@ -116,9 +148,10 @@
   }
 
   async function recargar() {
-    const d = await (await fetch("/api/modelos_nube")).json();
-    modelos = d.modelos || [];
-    provs = d.proveedores || [];
+    const [rm, rp] = await Promise.all([fetch("/api/modelos-nube"), fetch("/api/proveedores")]);
+    modelos = await rm.json();
+    provs = await rp.json();
+    pintarProveedores();
     const actual = mProv.value;
     mProv.innerHTML = "";
     for (const p of provs) {
@@ -135,10 +168,12 @@
   }
 
   mGuardar.onclick = async () => {
-    const datos = { proveedor: mProv.value, modelo: mModelo.value.trim(), etiqueta: mEtiqueta.value.trim() };
+    let datos = { proveedor: mProv.value, modelo: mModelo.value.trim(), etiqueta: mEtiqueta.value.trim() };
     if (!datos.modelo) { avisar("Escribe el nombre del modelo.", true); mModelo.focus(); return; }
     const nuevo = editando === null;
-    const r = await fetch("/api/modelos_nube" + (nuevo ? "" : "/" + editando), {
+    if (!nuevo) datos = { proveedor: editando.proveedor, modelo: editando.modelo,
+      nuevo_proveedor: datos.proveedor, nuevo_modelo: datos.modelo, etiqueta: datos.etiqueta };
+    const r = await fetch("/api/modelos-nube", {
       method: nuevo ? "POST" : "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),
@@ -152,6 +187,71 @@
     limpiarForm();
     avisar(nuevo ? "Modelo añadido." : "Cambios guardados.");
   };
+  // ---- Proveedores y API keys ----
+  const NUEVO_PROV = "__nuevo_proveedor__";
+  const kProv = $("#kProv"), kActual = $("#kActual"), kNombre = $("#kNombre"), kUrl = $("#kUrl"),
+        kKey = $("#kKey"), kAviso = $(".k-aviso"), kNuevo = $(".k-nuevo"), kQuitar = $("#kQuitar");
+  function avisarK(txt, error) { kAviso.textContent = txt || ""; kAviso.classList.toggle("error", !!error); }
+
+  function pintarProveedores() {
+    const actual = kProv.value;
+    kProv.innerHTML = "";
+    for (const p of provs) {
+      const op = document.createElement("option");
+      op.value = p.nombre; op.textContent = p.nombre + (p.local ? " (local)" : "");
+      kProv.appendChild(op);
+    }
+    const op = document.createElement("option");
+    op.value = NUEVO_PROV; op.textContent = "＋ Nuevo proveedor…";
+    kProv.appendChild(op);
+    if (actual) kProv.value = actual;
+    if (!kProv.value) { const nube = provs.find((p) => !p.local); kProv.value = nube ? nube.nombre : NUEVO_PROV; }
+    mostrarProveedor();
+  }
+
+  function mostrarProveedor() {
+    const nuevo = kProv.value === NUEVO_PROV;
+    const p = provs.find((x) => x.nombre === kProv.value);
+    kNuevo.classList.toggle("oculto", !nuevo);
+    kKey.value = "";
+    kUrl.value = p ? p.base_url : "";
+    kActual.innerHTML = "";
+    if (p && p.tiene_key) { const b = document.createElement("b"); b.textContent = p.api_key; kActual.append(b); }
+    else kActual.textContent = nuevo ? "—" : "sin key";
+    kQuitar.disabled = !(p && p.tiene_key);
+  }
+
+  $("#kGuardar").onclick = async () => {
+    const nuevo = kProv.value === NUEVO_PROV;
+    const p = provs.find((x) => x.nombre === kProv.value);
+    const datos = { nombre: nuevo ? kNombre.value.trim().toLowerCase() : kProv.value };
+    if (nuevo && !datos.nombre) { avisarK("Escribe el nombre del proveedor.", true); kNombre.focus(); return; }
+    if (nuevo && !kUrl.value.trim()) { avisarK("Un proveedor nuevo necesita base URL.", true); kUrl.focus(); return; }
+    if (kKey.value.trim()) datos.api_key = kKey.value.trim();
+    if (kUrl.value.trim() && (nuevo || !p || kUrl.value.trim() !== p.base_url)) datos.base_url = kUrl.value.trim();
+    if (!datos.api_key && !datos.base_url) { avisarK("No hay cambios que guardar."); return; }
+    const r = await fetch("/api/proveedores", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos),
+    });
+    kKey.value = "";
+    if (!r.ok) { let msg = "Error " + r.status; try { msg = (await r.json()).error || msg; } catch (e) {} avisarK(msg, true); return; }
+    kNombre.value = "";
+    kProv.value = datos.nombre;
+    await recargar(); avisoKey();
+    avisarK("Proveedor guardado.");
+  };
+  kQuitar.onclick = async () => {
+    if (!confirm("¿Quitar la API key de " + kProv.value + "?")) return;
+    const r = await fetch("/api/proveedores", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre: kProv.value, borrar_key: true }),
+    });
+    if (!r.ok) { avisarK("No se pudo quitar la key.", true); return; }
+    await recargar(); avisoKey();
+    avisarK("API key eliminada.");
+  };
+  kProv.onchange = () => { avisarK(""); mostrarProveedor(); };
+
   $("#mNuevo").onclick = () => { limpiarForm(); mModelo.focus(); };
   $("#mCerrar").onclick = () => panel.classList.add("oculto");
   mProv.onchange = avisoKey;
