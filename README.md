@@ -286,3 +286,15 @@ frontend/
 - **El selector de voz está vacío**: faltan los `.onnx` en `voces/`.
 - **`RuntimeError: Directory 'frontend' does not exist`** al arrancar: ejecuta
   Uvicorn desde la raíz del proyecto.
+
+## Lanzador de escritorio (Linux)
+
+Para abrir Black-Chat con un clic, sin usar la terminal:
+
+1. Crea el script `~/.local/bin/blackchat.sh` (arranca uvicorn, abre la app en ventana propia y, al cerrarla, apaga el servidor para no gastar RAM) y márcalo como ejecutable.
+2. Crea el lanzador `~/.local/share/applications/blackchat.desktop` apuntando a ese script; aparecerá en el menú de aplicaciones y puede anclarse al dock.
+3. Copia el `.desktop` al Escritorio y márcalo como confiable (`gio set ... metadata::trusted true` + `chmod +x`).
+
+**Uso:** clic en el ícono → se abre la app en su propia ventana. Al cerrar la ventana, el servidor `uvicorn` se detiene automáticamente. Si el servidor ya estaba corriendo manualmente, el lanzador no lo apaga.
+
+> Nota: la primera vez, si el ícono del Escritorio aparece en gris, clic derecho → "Permitir ejecución / Allow Launching".
