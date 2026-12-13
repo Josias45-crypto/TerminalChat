@@ -261,7 +261,7 @@ async function enviar() {
   const adjuntos = (window.imgAdjuntos || []).slice();
   if (!texto && adjuntos.length === 0) return;
   if (!chatActual) await nuevoChat();
-  entrada.value = "";
+  entrada.value = ""; entrada.style.height = "auto";
   if (window.limpiarAdjuntos) window.limpiarAdjuntos();
   burbujaUsuario(texto, adjuntos);
   const ia = burbujaIA("");
@@ -288,9 +288,15 @@ async function enviar() {
 }
 
 boton.addEventListener("click", enviar);
-entrada.addEventListener("keydown", (e) => { if (e.key === "Enter") enviar(); });
+entrada.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } });
 btnNuevo.addEventListener("click", nuevoChat);
 
 cargarModelos();
 cargarPersonalidades();
 cargarLista();
+
+// auto-crecer la caja de texto
+entrada.addEventListener("input", () => {
+  entrada.style.height = "auto";
+  entrada.style.height = Math.min(entrada.scrollHeight, 140) + "px";
+});
