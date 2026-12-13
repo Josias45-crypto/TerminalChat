@@ -1,4 +1,7 @@
 """Backend web de Black-Chat (FastAPI)."""
+import os
+import tempfile
+
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -88,10 +91,20 @@ async def tts(req: Request):
 @app.post("/api/stt")
 async def stt(archivo: UploadFile = File(...)):
     datos = await archivo.read()
-    ruta = "/tmp/bc_stt.webm"
-    with open(ruta, "wb") as f:
-        f.write(datos)
-    texto = await run_in_threadpool(voz.transcribir, ruta)
+    if not datos:
+        return JSONResponse({"texto": "", "error": "Audio vacío"}, status_code=400)
+    # archivo temporal único (grabaciones y notas adjuntas pueden llegar a la vez)
+    sufijo = os.path.splitext(archivo.filename or "")[1][:8] or ".webm"
+    fd, ruta = tempfile.mkstemp(prefix="bc_stt_", suffix=sufijo)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(datos)
+        texto = await run_in_threadpool(voz.transcribir, ruta)
+    except Exception:
+        return JSONResponse({"texto": "", "error": "No se pudo leer el audio (formato no soportado o archivo dañado)"},
+                            status_code=400)
+    finally:
+        os.unlink(ruta)
     return {"texto": texto}
 
 
