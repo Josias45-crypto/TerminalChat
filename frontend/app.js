@@ -101,7 +101,12 @@ async function cargarPersonalidades() {
     selPers.appendChild(op);
   }
   const g = localStorage.getItem("personalidad");
-  if (g) selPers.value = g;
+  if (g !== null) selPers.value = g; // "" = el usuario eligió "(sin personalidad)"
+  else {
+    // primera vez: El Arquitecto por defecto (punto de partida para crear otras)
+    const arq = personalidades.find((p) => p.nombre === "El Arquitecto");
+    if (arq) selPers.value = arq.id;
+  }
   if (lista.children.length) cargarLista(); // refresca los nombres en la lista de chats
 }
 selPers.addEventListener("change", () => localStorage.setItem("personalidad", selPers.value));
