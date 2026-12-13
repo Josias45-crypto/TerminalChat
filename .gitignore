@@ -5,3 +5,6 @@ __pycache__/
 personalidades/*.json
 voces/
 blackchat.db
+
+*.backup
+*.before-*
