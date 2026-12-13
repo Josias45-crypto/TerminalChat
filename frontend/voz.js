@@ -14,7 +14,12 @@
   let ttsOn = localStorage.getItem("tts") === "1";
   const pintarTTS = () => { btnTTS.textContent = ttsOn ? "🔊" : "🔇"; btnTTS.classList.toggle("on", ttsOn); };
   pintarTTS();
-  btnTTS.onclick = () => { ttsOn = !ttsOn; localStorage.setItem("tts", ttsOn ? "1" : "0"); pintarTTS(); };
+  btnTTS.onclick = () => {
+    ttsOn = !ttsOn;
+    localStorage.setItem("tts", ttsOn ? "1" : "0");
+    pintarTTS();
+    if (!ttsOn) limpiarCola();
+  };
 
   const selVoz = document.createElement("select");
   selVoz.id = "selVoz"; selVoz.title = "Voz";
@@ -35,21 +40,58 @@
   });
   selVoz.onchange = () => localStorage.setItem("voz", selVoz.value);
 
-  let audioActual = null;
-  window.hablarSiActivo = async (texto) => {
-    if (!ttsOn || !texto || !texto.trim()) return;
+  // ---- cola de voz por frases ----
+  let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0;
+
+  function limpiarCola() {
+    cola = []; yaDicho = 0; reproduciendo = false;
+    if (audioActual) { try { audioActual.pause(); } catch (e) {} audioActual = null; }
+  }
+
+  async function arrancar() {
+    if (reproduciendo || cola.length === 0) return;
+    reproduciendo = true;
+    const texto = cola.shift();
     try {
       const resp = await fetch("/api/tts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto, voz: selVoz.value || "davefx" }),
+        body: JSON.stringify({ texto, voz: selVoz.value || "hombre" }),
       });
       const blob = await resp.blob();
-      if (audioActual) audioActual.pause();
       audioActual = new Audio(URL.createObjectURL(blob));
-      audioActual.play();
-    } catch (e) {}
-  };
+      audioActual.onended = () => { reproduciendo = false; arrancar(); };
+      audioActual.onerror = () => { reproduciendo = false; arrancar(); };
+      await audioActual.play();
+    } catch (e) { reproduciendo = false; arrancar(); }
+  }
 
+  function encolar(texto) {
+    const t = (texto || "").trim();
+    if (!ttsOn || t.length < 2) return;
+    cola.push(t);
+    arrancar();
+  }
+
+  function extraerFrases(acc) {
+    let i = yaDicho, inicio = yaDicho;
+    while (i < acc.length) {
+      const c = acc[i], sig = acc[i + 1];
+      const fin = ".!?…".includes(c) && sig !== undefined && /\s/.test(sig);
+      const salto = c === "\n";
+      if (fin || salto) {
+        encolar(acc.slice(inicio, i + 1));
+        inicio = i + 1;
+      }
+      i++;
+    }
+    yaDicho = inicio;
+  }
+
+  window.hablaInicio = () => { limpiarCola(); };
+  window.hablaTrozo = (acc) => { if (ttsOn) extraerFrases(acc); };
+  window.hablaFin = (acc) => { if (ttsOn) encolar(acc.slice(yaDicho)); yaDicho = acc.length; };
+
+  // ---- STT ----
   let grabando = false, rec = null, trozos = [];
   btnMic.onclick = async () => {
     if (!grabando) {

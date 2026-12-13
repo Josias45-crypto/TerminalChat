@@ -34,7 +34,7 @@ def listar_voces():
 @app.post("/api/tts")
 async def tts(req: Request):
     d = await req.json()
-    audio = await run_in_threadpool(voz.sintetizar, d.get("texto", ""), d.get("voz", "davefx"))
+    audio = await run_in_threadpool(voz.sintetizar, d.get("texto", ""), d.get("voz", "hombre"))
     return Response(content=audio, media_type="audio/wav")
 
 
@@ -132,6 +132,7 @@ async def chat(req: Request):
     datos = await req.json()
     cid = datos.get("conversacion_id")
     mensaje = (datos.get("mensaje") or "").strip()
+    imagenes = datos.get("imagenes") or []
     sistema = (datos.get("sistema") or "").strip()
     sel_prov = datos.get("proveedor")
     sel_mod = datos.get("modelo")
@@ -150,23 +151,31 @@ async def chat(req: Request):
     base_url = provs[prov]["base_url"]
     api_key = cfg["api_keys"].get(prov)
 
-    if not mensaje or not cid:
+    if (not mensaje and not imagenes) or not cid:
         return {"error": "Falta mensaje o chat"}
+
+    texto_guardar = mensaje or "(imagen)"
 
     ses = SessionLocal()
     conv = ses.get(Conversacion, cid)
     if conv is None:
         ses.close()
         return {"error": "Chat no existe"}
-    conv.mensajes.append(Mensaje(rol="user", contenido=mensaje))
+    conv.mensajes.append(Mensaje(rol="user", contenido=texto_guardar))
     if conv.titulo == "Nuevo chat":
-        conv.titulo = mensaje[:40]
+        conv.titulo = texto_guardar[:40]
     ses.commit()
 
     historial = []
     if sistema:
         historial.append({"role": "system", "content": sistema})
     historial += [{"role": m.rol, "content": m.contenido} for m in conv.mensajes]
+
+    if imagenes:
+        partes = [{"type": "text", "text": mensaje or "¿Qué hay en esta imagen?"}]
+        for u in imagenes:
+            partes.append({"type": "image_url", "image_url": {"url": u}})
+        historial[-1]["content"] = partes
 
     async def generar():
         completo = ""
@@ -175,6 +184,13 @@ async def chat(req: Request):
                     chat_stream(base_url, modelo, historial, api_key)):
                 completo += trozo
                 yield trozo
+        except Exception as e:
+            msg = str(e)
+            if "image" in msg.lower():
+                completo = "⚠️ Este modelo no puede ver imágenes. Elige uno con visión (p. ej. Qwen2.5-VL)."
+            else:
+                completo = "⚠️ Error del modelo: " + msg[:200]
+            yield completo
         finally:
             conv.mensajes.append(Mensaje(rol="assistant", contenido=completo))
             ses.commit()

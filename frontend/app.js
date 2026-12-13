@@ -39,9 +39,19 @@ function actualizarIA(div, texto) {
   div._cont.querySelectorAll("pre").forEach(addCopyCode);
 }
 
-function burbujaUsuario(texto) {
+function burbujaUsuario(texto, imagenes) {
   const div = nuevaBurbuja("tu");
-  div.textContent = texto;
+  if (texto) {
+    const p = document.createElement("div");
+    p.textContent = texto;
+    div.appendChild(p);
+  }
+  (imagenes || []).forEach((u) => {
+    const im = document.createElement("img");
+    im.src = u;
+    im.className = "adj-img";
+    div.appendChild(im);
+  });
   div.scrollIntoView();
 }
 
@@ -179,28 +189,32 @@ async function nuevoChat() {
 
 async function enviar() {
   const texto = entrada.value.trim();
-  if (!texto) return;
+  const adjuntos = (window.imgAdjuntos || []).slice();
+  if (!texto && adjuntos.length === 0) return;
   if (!chatActual) await nuevoChat();
   entrada.value = "";
-  burbujaUsuario(texto);
+  if (window.limpiarAdjuntos) window.limpiarAdjuntos();
+  burbujaUsuario(texto, adjuntos);
   const ia = burbujaIA("");
   const [proveedor, modelo] = (selModelo.value || "|||").split("|||");
   const resp = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo, sistema: sistemaActual() }),
+    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo, sistema: sistemaActual(), imagenes: adjuntos }),
   });
   const lector = resp.body.getReader();
   const dec = new TextDecoder();
   let acc = "";
+  if (window.hablaInicio) window.hablaInicio();
   while (true) {
     const { done, value } = await lector.read();
     if (done) break;
     acc += dec.decode(value, { stream: true });
     actualizarIA(ia, acc);
+    if (window.hablaTrozo) window.hablaTrozo(acc);
     ia.scrollIntoView();
   }
-  if (window.hablarSiActivo) window.hablarSiActivo(acc);
+  if (window.hablaFin) window.hablaFin(acc);
   cargarLista();
 }
 
