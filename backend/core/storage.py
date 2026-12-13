@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import tempfile
+import threading
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -48,11 +50,25 @@ def prompt_sistema(p):
 
 # ---------- Configuración y API keys ----------
 
+_lock_config = threading.RLock()
+
+
 def guardar_config(cfg):
-    DIR_CONFIG.mkdir(parents=True, exist_ok=True)
-    ARCHIVO_CONFIG.write_text(
-        json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.chmod(ARCHIVO_CONFIG, 0o600)
+    """Escritura atómica: archivo temporal (0600) + os.replace.
+    Si algo falla a medias, el config anterior queda intacto."""
+    with _lock_config:
+        DIR_CONFIG.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=DIR_CONFIG, prefix=".config.", suffix=".tmp")
+        try:
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, ARCHIVO_CONFIG)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
 
 
 def cargar_config():
@@ -98,6 +114,62 @@ def borrar_modelo_nube(proveedor, modelo):
         if not (m["proveedor"] == proveedor and m["modelo"] == modelo)
     ]
     guardar_config(cfg)
+
+
+# ---------- Modelos de nube (gestión desde la web) ----------
+
+class ErrorModelo(ValueError):
+    """Dato inválido al gestionar modelos (se devuelve como 400/404/409)."""
+    def __init__(self, msg, codigo=400):
+        super().__init__(msg)
+        self.codigo = codigo
+
+
+def _validar_modelo(cfg, proveedores_validos, proveedor, modelo, etiqueta, ignorar=None):
+    proveedor = (proveedor or "").strip()
+    modelo = (modelo or "").strip()
+    etiqueta = (etiqueta or "").strip()
+    if proveedor not in proveedores_validos:
+        raise ErrorModelo(f"Proveedor desconocido: {proveedor or '(vacío)'}")
+    if not modelo:
+        raise ErrorModelo("Falta el nombre del modelo")
+    for i, m in enumerate(cfg["modelos_nube"]):
+        if i != ignorar and m["proveedor"] == proveedor and m["modelo"] == modelo:
+            raise ErrorModelo("Ese modelo ya está en la lista", 409)
+    return {"proveedor": proveedor, "modelo": modelo, "etiqueta": etiqueta}
+
+
+def listar_modelos_nube():
+    return cargar_config()["modelos_nube"]
+
+
+def crear_modelo_nube(proveedores_validos, proveedor, modelo, etiqueta=""):
+    with _lock_config:
+        cfg = cargar_config()
+        m = _validar_modelo(cfg, proveedores_validos, proveedor, modelo, etiqueta)
+        cfg["modelos_nube"].append(m)
+        guardar_config(cfg)
+        return m
+
+
+def editar_modelo_nube(indice, proveedores_validos, proveedor, modelo, etiqueta=""):
+    with _lock_config:
+        cfg = cargar_config()
+        if not 0 <= indice < len(cfg["modelos_nube"]):
+            raise ErrorModelo("Ese modelo ya no existe", 404)
+        m = _validar_modelo(cfg, proveedores_validos, proveedor, modelo, etiqueta, ignorar=indice)
+        cfg["modelos_nube"][indice] = m
+        guardar_config(cfg)
+        return m
+
+
+def borrar_modelo_nube_indice(indice):
+    with _lock_config:
+        cfg = cargar_config()
+        if not 0 <= indice < len(cfg["modelos_nube"]):
+            raise ErrorModelo("Ese modelo ya no existe", 404)
+        cfg["modelos_nube"].pop(indice)
+        guardar_config(cfg)
 
 
 def guardar_ultima(nombre):

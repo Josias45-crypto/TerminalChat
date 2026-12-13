@@ -1,6 +1,6 @@
 """Backend web de Black-Chat (FastAPI)."""
 from fastapi import FastAPI, File, Request, UploadFile
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
@@ -24,6 +24,53 @@ def listar_modelos():
     ms = modelos_disponibles(cfg)
     return [{"proveedor": m["proveedor"], "modelo": m["modelo"],
              "local": m["local"], "etiqueta": m["etiqueta"]} for m in ms]
+
+
+# ---------- Gestión de modelos de nube (config.json) ----------
+
+def _err_modelo(e):
+    return JSONResponse({"error": str(e)}, status_code=e.codigo)
+
+
+@app.get("/api/modelos_nube")
+def listar_modelos_nube():
+    cfg = storage.cargar_config()
+    provs = proveedores(cfg)
+    return {
+        "modelos": cfg["modelos_nube"],
+        "proveedores": [{"nombre": n, "local": d["local"],
+                         "tiene_key": bool(cfg["api_keys"].get(n))}
+                        for n, d in provs.items()],
+    }
+
+
+@app.post("/api/modelos_nube")
+async def crear_modelo_nube(req: Request):
+    d = await req.json()
+    try:
+        provs = proveedores(storage.cargar_config())
+        return storage.crear_modelo_nube(provs, d.get("proveedor"), d.get("modelo"), d.get("etiqueta"))
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
+
+
+@app.put("/api/modelos_nube/{indice}")
+async def editar_modelo_nube(indice: int, req: Request):
+    d = await req.json()
+    try:
+        provs = proveedores(storage.cargar_config())
+        return storage.editar_modelo_nube(indice, provs, d.get("proveedor"), d.get("modelo"), d.get("etiqueta"))
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
+
+
+@app.delete("/api/modelos_nube/{indice}")
+def borrar_modelo_nube(indice: int):
+    try:
+        storage.borrar_modelo_nube_indice(indice)
+        return {"ok": True}
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
 
 
 @app.get("/api/voces")
