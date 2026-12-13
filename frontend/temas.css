@@ -1,0 +1,186 @@
+/* ==========================================================
+   BLACK-CHAT / TEMAS DE COLOR
+   Solo cambia colores (acento / fondo / superficies), nunca la
+   estructura. "azul" = diseño original: no se sobreescribe nada.
+   El tema activo va en <html data-tema="...">.
+========================================================== */
+
+/* ---------- Paletas ---------- */
+html[data-tema="verde"] {
+  --t-bg: #020a06; --t-bg2: #04110a; --t-surface: #07150e; --t-surface2: #0a1d13;
+  --t-border: #17402b; --t-text: #dcf7e8; --t-muted: #6f9a82;
+  --t-acc: #12c873; --t-acc2: #6dffb0;
+  --t-rain: 18, 214, 122; --t-head: #c9ffe2; --t-fade: 2, 10, 6;
+}
+html[data-tema="rojo"] {
+  --t-bg: #0b0204; --t-bg2: #120407; --t-surface: #17090c; --t-surface2: #200d11;
+  --t-border: #4a1a22; --t-text: #f7e1e4; --t-muted: #a07a80;
+  --t-acc: #e8283c; --t-acc2: #ff7d8a;
+  --t-rain: 255, 50, 70; --t-head: #ffd0d5; --t-fade: 11, 2, 4;
+}
+html[data-tema="kali"] {
+  --t-bg: #07080c; --t-bg2: #0b0c12; --t-surface: #12141c; --t-surface2: #181b26;
+  --t-border: #2c3042; --t-text: #e3e6f0; --t-muted: #7c8299;
+  --t-acc: #7b5cff; --t-acc2: #3fd8ff;
+  --t-rain: 110, 90, 255; --t-head: #b8f2ff; --t-fade: 7, 8, 12;
+}
+html[data-tema="amber"] {
+  --t-bg: #0b0700; --t-bg2: #120b01; --t-surface: #181003; --t-surface2: #211605;
+  --t-border: #4a3208; --t-text: #fbe9c8; --t-muted: #a08a60;
+  --t-acc: #e89a00; --t-acc2: #ffc94d;
+  --t-rain: 255, 170, 0; --t-head: #fff0c2; --t-fade: 11, 7, 0;
+}
+html[data-tema="rosa"] {
+  --t-bg: #0b0208; --t-bg2: #12040d; --t-surface: #180a13; --t-surface2: #210e1a;
+  --t-border: #4d1a3a; --t-text: #fbe3f1; --t-muted: #a07c91;
+  --t-acc: #e8339b; --t-acc2: #ff8fd0;
+  --t-rain: 255, 70, 180; --t-head: #ffd6ee; --t-fade: 11, 2, 8;
+}
+html[data-tema="claro"] {
+  color-scheme: light;
+  --t-bg: #eef2f7; --t-bg2: #e6ebf2; --t-surface: #ffffff; --t-surface2: #f5f7fb;
+  --t-border: #cad4e1; --t-text: #142033; --t-muted: #5d6b7e;
+  --t-acc: #1769c5; --t-acc2: #0b84d9;
+  --t-rain: 40, 110, 200; --t-head: #1769c5; --t-fade: 238, 242, 247;
+}
+
+/* ---------- Aplicación (todos menos azul) ---------- */
+html[data-tema]:not([data-tema="azul"]) {
+  --bg: var(--t-bg);
+  --sidebar: var(--t-bg2);
+  --panel: var(--t-surface);
+  --panel2: var(--t-surface2);
+  --border: var(--t-border);
+  --text: var(--t-text);
+  --muted: var(--t-muted);
+  --blue: var(--t-acc);
+  --cyan: var(--t-acc2);
+  --t-tint: color-mix(in srgb, var(--t-acc) 14%, var(--t-surface));
+  --t-tint2: color-mix(in srgb, var(--t-acc) 24%, var(--t-surface));
+  --t-line: color-mix(in srgb, var(--t-acc) 38%, var(--t-border));
+}
+
+html[data-tema]:not([data-tema="azul"]) #app { background: var(--t-bg); }
+html[data-tema]:not([data-tema="azul"]) #principal {
+  background: var(--t-bg) !important;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--t-acc) 12%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--t-bg), var(--t-bg2)) !important;
+}
+
+/* Lateral */
+html[data-tema]:not([data-tema="azul"]) #lateral { background: var(--t-bg2); border-right-color: var(--t-line); }
+html[data-tema]:not([data-tema="azul"]) #fondoChats { background: color-mix(in srgb, var(--t-bg) 66%, transparent); }
+html[data-tema]:not([data-tema="azul"]) .brand-symbol,
+html[data-tema]:not([data-tema="azul"]) .core-symbol {
+  background: linear-gradient(145deg, var(--t-acc), color-mix(in srgb, var(--t-acc) 25%, var(--t-bg)));
+  border-color: var(--t-acc);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--t-acc) 35%, transparent),
+              0 0 55px color-mix(in srgb, var(--t-acc) 14%, transparent);
+}
+html[data-tema="claro"] .brand-symbol,
+html[data-tema="claro"] .core-symbol { color: #fff; }
+html[data-tema]:not([data-tema="azul"]) .brand-name span,
+html[data-tema]:not([data-tema="azul"]) .welcome-screen h1 span,
+html[data-tema]:not([data-tema="azul"]) .panel-eyebrow,
+html[data-tema]:not([data-tema="azul"]) .input-prefix,
+html[data-tema]:not([data-tema="azul"]) .tu::before,
+html[data-tema]:not([data-tema="azul"]) .ia::before,
+html[data-tema]:not([data-tema="azul"]) .chat-item::before { color: var(--t-acc2); }
+html[data-tema]:not([data-tema="azul"]) .side-label,
+html[data-tema]:not([data-tema="azul"]) .footer-sub,
+html[data-tema]:not([data-tema="azul"]) .footer-version,
+html[data-tema]:not([data-tema="azul"]) .header-subtitle,
+html[data-tema]:not([data-tema="azul"]) .select-wrap > span,
+html[data-tema]:not([data-tema="azul"]) #panelP label,
+html[data-tema]:not([data-tema="azul"]) .welcome-screen p,
+html[data-tema]:not([data-tema="azul"]) .welcome-bottom,
+html[data-tema]:not([data-tema="azul"]) .composer-bottom,
+html[data-tema]:not([data-tema="azul"]) .shortcut,
+html[data-tema]:not([data-tema="azul"]) .borrar { color: var(--t-muted); }
+html[data-tema]:not([data-tema="azul"]) .footer-status,
+html[data-tema]:not([data-tema="azul"]) .chat-item { color: color-mix(in srgb, var(--t-text) 72%, var(--t-muted)); }
+html[data-tema]:not([data-tema="azul"]) .shortcut { border-color: var(--t-border); }
+html[data-tema]:not([data-tema="azul"]) #nuevo { color: var(--t-text); background: var(--t-tint); border-color: var(--t-line); }
+html[data-tema]:not([data-tema="azul"]) #nuevo:hover { background: var(--t-tint2); border-color: var(--t-acc); }
+html[data-tema]:not([data-tema="azul"]) .chat-item:hover { color: var(--t-text); background: var(--t-tint); }
+html[data-tema]:not([data-tema="azul"]) .chat-item.activo { color: var(--t-text); background: var(--t-tint2); border-color: var(--t-line); }
+
+/* Cabecera */
+html[data-tema]:not([data-tema="azul"]) #cabecera { background: color-mix(in srgb, var(--t-bg) 92%, transparent) !important; }
+html[data-tema]:not([data-tema="azul"]) #menuChats,
+html[data-tema]:not([data-tema="azul"]) #editarP { background: var(--t-tint); border-color: var(--t-line); color: var(--t-acc2); }
+html[data-tema]:not([data-tema="azul"]) #menuChats:hover,
+html[data-tema]:not([data-tema="azul"]) #editarP:hover { background: var(--t-tint2); border-color: var(--t-acc2); }
+html[data-tema]:not([data-tema="azul"]) #menuChats span { background: var(--t-acc2); }
+html[data-tema]:not([data-tema="azul"]) .select-wrap { background: var(--t-surface); border-color: var(--t-border); }
+html[data-tema]:not([data-tema="azul"]) #modelo,
+html[data-tema]:not([data-tema="azul"]) #personalidad,
+html[data-tema]:not([data-tema="azul"]) #tema { color: var(--t-text); }
+html[data-tema]:not([data-tema="azul"]) .select-wrap option { background: var(--t-surface); color: var(--t-text); }
+
+/* Panel de personalidad */
+html[data-tema]:not([data-tema="azul"]) #panelP { background: var(--t-surface); border-color: var(--t-line); }
+html[data-tema]:not([data-tema="azul"]) #pNombre,
+html[data-tema]:not([data-tema="azul"]) #pSistema { background: var(--t-bg); border-color: var(--t-border); }
+html[data-tema]:not([data-tema="azul"]) .pbtns button { background: var(--t-surface2); border-color: var(--t-border); color: var(--t-text); }
+html[data-tema]:not([data-tema="azul"]) #pGuardar { background: var(--t-acc); border-color: var(--t-acc); color: #fff; }
+html[data-tema]:not([data-tema="azul"]) #pBorrar { color: #ff6b7d; }
+
+/* Mensajes */
+html[data-tema]:not([data-tema="azul"]) .tu { color: var(--t-text); background: var(--t-tint2); border-color: var(--t-line); border-right-color: var(--t-acc); }
+html[data-tema]:not([data-tema="azul"]) .ia { color: var(--t-text); background: var(--t-surface); border-color: var(--t-border); border-left-color: var(--t-acc); }
+html[data-tema]:not([data-tema="azul"]) .ia .md pre,
+html[data-tema]:not([data-tema="azul"]) .ia .md :not(pre) > code { background: var(--t-bg); border-color: var(--t-border); }
+html[data-tema]:not([data-tema="azul"]) .copiar-code { background: var(--t-surface2); color: var(--t-muted); }
+html[data-tema]:not([data-tema="azul"]) #mensajes::before { background: radial-gradient(circle, color-mix(in srgb, var(--t-acc) 10%, transparent), transparent 70%); }
+html[data-tema]:not([data-tema="azul"]) #mensajes::after { color: color-mix(in srgb, var(--t-acc2) 22%, transparent); }
+
+/* Pantalla de bienvenida */
+html[data-tema]:not([data-tema="azul"]) .orbit-ring { border-color: color-mix(in srgb, var(--t-acc) 30%, transparent); }
+html[data-tema]:not([data-tema="azul"]) .ring-two { border-color: color-mix(in srgb, var(--t-acc2) 33%, transparent); }
+html[data-tema]:not([data-tema="azul"]) .welcome-orbit,
+html[data-tema]:not([data-tema="azul"]) .core-symbol { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--t-acc) 35%, transparent)); }
+html[data-tema]:not([data-tema="azul"]) .welcome-tag { color: color-mix(in srgb, var(--t-acc2) 70%, var(--t-muted)); text-shadow: 0 0 12px color-mix(in srgb, var(--t-acc2) 35%, transparent); }
+html[data-tema]:not([data-tema="azul"]) .welcome-screen h1 { color: var(--t-text); text-shadow: 0 0 35px color-mix(in srgb, var(--t-acc) 15%, transparent); }
+
+/* Caja de entrada */
+html[data-tema]:not([data-tema="azul"]) .composer-area { background: linear-gradient(transparent, color-mix(in srgb, var(--t-bg) 97%, transparent) 30%) !important; }
+html[data-tema]:not([data-tema="azul"]) #barra {
+  background: color-mix(in srgb, var(--t-surface) 96%, transparent) !important;
+  border-color: var(--t-line);
+  box-shadow: 0 0 25px color-mix(in srgb, var(--t-acc) 8%, transparent), 0 10px 40px rgba(0, 0, 0, .35);
+}
+html[data-tema]:not([data-tema="azul"]) #barra:focus-within { border-color: var(--t-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-acc) 10%, transparent); }
+html[data-tema]:not([data-tema="azul"]) #entrada { color: var(--t-text); }
+html[data-tema]:not([data-tema="azul"]) #entrada::placeholder { color: var(--t-muted); }
+html[data-tema]:not([data-tema="azul"]) #enviar { background: var(--t-acc); border-color: var(--t-acc); color: #fff; }
+html[data-tema]:not([data-tema="azul"]) #enviar:hover { background: color-mix(in srgb, var(--t-acc) 80%, #fff); box-shadow: 0 0 20px color-mix(in srgb, var(--t-acc) 30%, transparent); }
+html[data-tema]:not([data-tema="azul"]) #voz-controles button,
+html[data-tema]:not([data-tema="azul"]) #btnAdj,
+html[data-tema]:not([data-tema="azul"]) #selVoz { background: var(--t-surface2); border-color: var(--t-border); color: var(--t-text); }
+
+/* Varios */
+html[data-tema]:not([data-tema="azul"]) ::-webkit-scrollbar-thumb { background: var(--t-border); }
+html[data-tema]:not([data-tema="azul"]) ::-webkit-scrollbar-thumb:hover { background: var(--t-acc); }
+html[data-tema]:not([data-tema="azul"]) ::selection { background: var(--t-acc); color: #fff; }
+
+/* Claro: el fondo Matrix más suave para que se lea el texto */
+html[data-tema="claro"] #principal > canvas.cyber-canvas { opacity: .28; }
+html[data-tema="claro"] #lateral { box-shadow: 20px 0 70px #0002; }
+html[data-tema="claro"] #panelP { box-shadow: 0 20px 60px #0003; }
+
+/* ---------- Selector de tema (cabecera) ---------- */
+#tema {
+  width: 72px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #b9d7f5;
+  font-size: 11px;
+  cursor: pointer;
+}
+/* En móvil el selector se muda al panel lateral (la cabecera no tiene sitio) */
+#lateral .tema-wrap { margin: 0 2px 12px; justify-content: space-between; }
+#lateral .tema-wrap > span { display: inline; }
+#lateral .tema-wrap #tema { width: auto; flex: 1; text-align: right; }

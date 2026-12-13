@@ -18,6 +18,25 @@
   let lastFrame = 0;
 
   const fontSize = 13;
+
+  // Colores desde el tema (temas.css); por defecto, el azul original.
+  let pal = {};
+  function leerPaleta() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
+    const fade = v('--t-fade', '3, 9, 20');
+    const rain = v('--t-rain', '30, 140, 255');
+    pal = {
+      bg: `rgb(${fade})`,
+      fade: `rgba(${fade}, 0.13)`,
+      head: v('--t-head', '#b4eaff'),
+      glow: `rgb(${rain})`,
+      rain,
+      data: `rgba(${rain}, 0.12)`,
+    };
+  }
+  leerPaleta();
+  window.addEventListener('temachange', () => { leerPaleta(); resize(); });
   const reducedMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   ).matches;
@@ -43,7 +62,7 @@
       length: 8 + Math.floor(Math.random() * 22)
     }));
 
-    ctx.fillStyle = '#030914';
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, width, height);
   }
 
@@ -55,7 +74,7 @@
     if (time - lastFrame < 38) return;
     lastFrame = time;
 
-    ctx.fillStyle = 'rgba(3, 9, 20, 0.13)';
+    ctx.fillStyle = pal.fade;
     ctx.fillRect(0, 0, width, height);
 
     ctx.font = `${fontSize}px "JetBrains Mono", monospace`;
@@ -72,11 +91,11 @@
         const intensity = 1 - i / column.length;
 
         if (i === 0) {
-          ctx.fillStyle = '#b4eaff';
-          ctx.shadowColor = '#168cff';
+          ctx.fillStyle = pal.head;
+          ctx.shadowColor = pal.glow;
           ctx.shadowBlur = 12;
         } else {
-          ctx.fillStyle = `rgba(30, 140, 255, ${intensity * .65})`;
+          ctx.fillStyle = `rgba(${pal.rain}, ${intensity * .65})`;
           ctx.shadowBlur = 0;
         }
 
@@ -97,7 +116,7 @@
 
     // Subtle digital data streams
     ctx.font = '9px "JetBrains Mono", monospace';
-    ctx.fillStyle = 'rgba(46, 145, 255, 0.12)';
+    ctx.fillStyle = pal.data;
 
     for (let i = 0; i < 5; i++) {
       const x = (i + 1) * width / 6;
