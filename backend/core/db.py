@@ -37,5 +37,12 @@ class Mensaje(Base):
     conversacion: Mapped["Conversacion"] = relationship(back_populates="mensajes")
 
 
+class Personalidad(Base):
+    __tablename__ = "personalidades"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(100))
+    sistema: Mapped[str] = mapped_column(Text, default="")
+
+
 def crear_tablas():
     Base.metadata.create_all(engine)

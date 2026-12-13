@@ -4,14 +4,65 @@ const entrada = document.getElementById("entrada");
 const boton = document.getElementById("enviar");
 const btnNuevo = document.getElementById("nuevo");
 const selModelo = document.getElementById("modelo");
+const selPers = document.getElementById("personalidad");
+const panelP = document.getElementById("panelP");
 
 let chatActual = null;
+let personalidades = [];
+let editandoId = null;
 
-function burbuja(clase, texto) {
+function nuevaBurbuja(clase) {
   const div = document.createElement("div");
   div.className = "msg " + clase;
-  div.textContent = texto;
   mensajesDiv.appendChild(div);
+  return div;
+}
+
+function addCopyCode(pre) {
+  if (pre.querySelector(".copiar-code")) return;
+  const b = document.createElement("button");
+  b.className = "copiar-code";
+  b.textContent = "copiar";
+  b.onclick = () => {
+    const code = pre.querySelector("code");
+    navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+    b.textContent = "copiado";
+    setTimeout(() => (b.textContent = "copiar"), 1200);
+  };
+  pre.appendChild(b);
+}
+
+function actualizarIA(div, texto) {
+  div._raw = texto;
+  const html = window.marked ? marked.parse(texto || "") : (texto || "");
+  div._cont.innerHTML = window.DOMPurify ? DOMPurify.sanitize(html) : html;
+  div._cont.querySelectorAll("pre").forEach(addCopyCode);
+}
+
+function burbujaUsuario(texto) {
+  const div = nuevaBurbuja("tu");
+  div.textContent = texto;
+  div.scrollIntoView();
+}
+
+function burbujaIA(texto) {
+  const div = nuevaBurbuja("ia");
+  const cont = document.createElement("div");
+  cont.className = "md";
+  div.appendChild(cont);
+  div._cont = cont;
+  div._raw = "";
+  const b = document.createElement("button");
+  b.className = "copiar-msg";
+  b.textContent = "⧉";
+  b.title = "Copiar";
+  b.onclick = () => {
+    navigator.clipboard.writeText(div._raw || div.innerText);
+    b.textContent = "✓";
+    setTimeout(() => (b.textContent = "⧉"), 1200);
+  };
+  div.appendChild(b);
+  actualizarIA(div, texto || "");
   div.scrollIntoView();
   return div;
 }
@@ -22,14 +73,67 @@ async function cargarModelos() {
   for (const m of ms) {
     const op = document.createElement("option");
     op.value = m.proveedor + "|||" + m.modelo;
-    const icono = m.local ? "🔒" : "☁";
-    op.textContent = icono + " " + m.modelo + (m.etiqueta ? " (" + m.etiqueta + ")" : "");
+    op.textContent = (m.local ? "🔒 " : "☁ ") + m.modelo + (m.etiqueta ? " (" + m.etiqueta + ")" : "");
     selModelo.appendChild(op);
   }
-  const guardado = localStorage.getItem("modelo");
-  if (guardado) selModelo.value = guardado;
+  const g = localStorage.getItem("modelo");
+  if (g) selModelo.value = g;
 }
 selModelo.addEventListener("change", () => localStorage.setItem("modelo", selModelo.value));
+
+async function cargarPersonalidades() {
+  personalidades = await (await fetch("/api/personalidades")).json();
+  selPers.innerHTML = '<option value="">(sin personalidad)</option>';
+  for (const p of personalidades) {
+    const op = document.createElement("option");
+    op.value = p.id;
+    op.textContent = p.nombre;
+    selPers.appendChild(op);
+  }
+  const g = localStorage.getItem("personalidad");
+  if (g) selPers.value = g;
+}
+selPers.addEventListener("change", () => localStorage.setItem("personalidad", selPers.value));
+
+function sistemaActual() {
+  const p = personalidades.find((x) => String(x.id) === selPers.value);
+  return p ? p.sistema : "";
+}
+
+document.getElementById("editarP").onclick = () => {
+  panelP.classList.toggle("oculto");
+  const p = personalidades.find((x) => String(x.id) === selPers.value);
+  editandoId = p ? p.id : null;
+  document.getElementById("pNombre").value = p ? p.nombre : "";
+  document.getElementById("pSistema").value = p ? p.sistema : "";
+};
+document.getElementById("pNueva").onclick = () => {
+  editandoId = null;
+  document.getElementById("pNombre").value = "";
+  document.getElementById("pSistema").value = "";
+};
+document.getElementById("pGuardar").onclick = async () => {
+  const nombre = document.getElementById("pNombre").value.trim();
+  const sistema = document.getElementById("pSistema").value;
+  if (!nombre) return;
+  const r = await (await fetch("/api/personalidades", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: editandoId, nombre, sistema }),
+  })).json();
+  await cargarPersonalidades();
+  selPers.value = r.id;
+  localStorage.setItem("personalidad", r.id);
+  panelP.classList.add("oculto");
+};
+document.getElementById("pBorrar").onclick = async () => {
+  if (!selPers.value) return;
+  await fetch("/api/personalidades/" + selPers.value, { method: "DELETE" });
+  selPers.value = "";
+  localStorage.setItem("personalidad", "");
+  await cargarPersonalidades();
+  panelP.classList.add("oculto");
+};
+document.getElementById("pCerrar").onclick = () => panelP.classList.add("oculto");
 
 async function cargarLista() {
   const chats = await (await fetch("/api/chats")).json();
@@ -59,7 +163,10 @@ async function abrirChat(id) {
   chatActual = id;
   const data = await (await fetch("/api/chats/" + id)).json();
   mensajesDiv.innerHTML = "";
-  for (const m of data.mensajes) burbuja(m.rol === "user" ? "tu" : "ia", m.contenido);
+  for (const m of data.mensajes) {
+    if (m.rol === "user") burbujaUsuario(m.contenido);
+    else burbujaIA(m.contenido);
+  }
   cargarLista();
 }
 
@@ -75,20 +182,22 @@ async function enviar() {
   if (!texto) return;
   if (!chatActual) await nuevoChat();
   entrada.value = "";
-  burbuja("tu", texto);
-  const ia = burbuja("ia", "");
+  burbujaUsuario(texto);
+  const ia = burbujaIA("");
   const [proveedor, modelo] = (selModelo.value || "|||").split("|||");
   const resp = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo }),
+    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo, sistema: sistemaActual() }),
   });
   const lector = resp.body.getReader();
   const dec = new TextDecoder();
+  let acc = "";
   while (true) {
     const { done, value } = await lector.read();
     if (done) break;
-    ia.textContent += dec.decode(value, { stream: true });
+    acc += dec.decode(value, { stream: true });
+    actualizarIA(ia, acc);
     ia.scrollIntoView();
   }
   cargarLista();
@@ -99,4 +208,5 @@ entrada.addEventListener("keydown", (e) => { if (e.key === "Enter") enviar(); })
 btnNuevo.addEventListener("click", nuevoChat);
 
 cargarModelos();
+cargarPersonalidades();
 cargarLista();

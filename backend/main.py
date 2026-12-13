@@ -5,7 +5,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import iterate_in_threadpool
 
 from backend.core import storage
-from backend.core.db import Conversacion, Mensaje, SessionLocal, crear_tablas
+from backend.core.db import (Conversacion, Mensaje, Personalidad, SessionLocal,
+                             crear_tablas)
 from backend.core.providers import chat_stream, modelos_disponibles, proveedores
 
 app = FastAPI(title="Black-Chat")
@@ -23,6 +24,42 @@ def listar_modelos():
     ms = modelos_disponibles(cfg)
     return [{"proveedor": m["proveedor"], "modelo": m["modelo"],
              "local": m["local"], "etiqueta": m["etiqueta"]} for m in ms]
+
+
+@app.get("/api/personalidades")
+def listar_personalidades():
+    ses = SessionLocal()
+    ps = ses.query(Personalidad).order_by(Personalidad.nombre).all()
+    r = [{"id": p.id, "nombre": p.nombre, "sistema": p.sistema} for p in ps]
+    ses.close()
+    return r
+
+
+@app.post("/api/personalidades")
+async def guardar_personalidad(req: Request):
+    d = await req.json()
+    ses = SessionLocal()
+    p = ses.get(Personalidad, d["id"]) if d.get("id") else None
+    if p is None:
+        p = Personalidad()
+        ses.add(p)
+    p.nombre = (d.get("nombre") or "Sin nombre").strip() or "Sin nombre"
+    p.sistema = d.get("sistema") or ""
+    ses.commit()
+    r = {"id": p.id, "nombre": p.nombre, "sistema": p.sistema}
+    ses.close()
+    return r
+
+
+@app.delete("/api/personalidades/{pid}")
+def borrar_personalidad(pid: int):
+    ses = SessionLocal()
+    p = ses.get(Personalidad, pid)
+    if p:
+        ses.delete(p)
+        ses.commit()
+    ses.close()
+    return {"ok": True}
 
 
 @app.get("/api/chats")
@@ -73,6 +110,7 @@ async def chat(req: Request):
     datos = await req.json()
     cid = datos.get("conversacion_id")
     mensaje = (datos.get("mensaje") or "").strip()
+    sistema = (datos.get("sistema") or "").strip()
     sel_prov = datos.get("proveedor")
     sel_mod = datos.get("modelo")
 
@@ -102,7 +140,11 @@ async def chat(req: Request):
     if conv.titulo == "Nuevo chat":
         conv.titulo = mensaje[:40]
     ses.commit()
-    historial = [{"role": m.rol, "content": m.contenido} for m in conv.mensajes]
+
+    historial = []
+    if sistema:
+        historial.append({"role": "system", "content": sistema})
+    historial += [{"role": m.rol, "content": m.contenido} for m in conv.mensajes]
 
     async def generar():
         completo = ""
