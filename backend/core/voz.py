@@ -10,7 +10,7 @@ DIR_VOCES = RAIZ / "voces"
 
 CATALOGO = [
     {"clave": "hombre", "etiqueta": "Hombre · España", "archivo": "es_ES-davefx-medium.onnx"},
-    {"clave": "mujer",  "etiqueta": "Mujer · España",  "archivo": "es_ES-sharvard-medium.onnx"},
+    {"clave": "mujer",  "etiqueta": "Mujer · España",  "archivo": "es_ES-sharvard-medium.onnx", "speaker": 1},
     {"clave": "robot",  "etiqueta": "Robot · Hacker",  "archivo": "es_ES-davefx-medium.onnx", "efecto": "robot"},
 ]
 
@@ -57,15 +57,17 @@ def _robotizar(wav_bytes):
 
 
 def sintetizar(texto, clave="hombre"):
-    """Texto -> bytes WAV (Piper), con efecto opcional."""
+    """Texto -> bytes WAV (Piper), con speaker/efecto opcional."""
     v = _entrada(clave)
     ruta = DIR_VOCES / v["archivo"]
     texto = _limpiar(texto)
     if not ruta.exists() or not texto:
         return b""
     salida = "/tmp/bc_tts.wav"
-    subprocess.run(["piper", "-m", str(ruta), "-f", salida],
-                   input=texto.encode("utf-8"),
+    cmd = ["piper", "-m", str(ruta), "-f", salida]
+    if v.get("speaker") is not None:
+        cmd += ["-s", str(v["speaker"])]
+    subprocess.run(cmd, input=texto.encode("utf-8"),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     with open(salida, "rb") as f:
         audio = f.read()
