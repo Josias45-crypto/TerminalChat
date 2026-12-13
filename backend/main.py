@@ -10,7 +10,8 @@ from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from backend.core import storage, voz
 from backend.core.db import (Conversacion, Mensaje, Personalidad, SessionLocal,
                              crear_tablas)
-from backend.core.providers import chat_stream, modelos_disponibles, proveedores
+from backend.core.providers import (PROVEEDORES_BASE, chat_stream,
+                                    modelos_disponibles, proveedores)
 
 app = FastAPI(title="Black-Chat")
 crear_tablas()
@@ -74,6 +75,82 @@ def borrar_modelo_nube(indice: int):
         return {"ok": True}
     except storage.ErrorModelo as e:
         return _err_modelo(e)
+
+
+# Misma gestión, identificando cada modelo por proveedor+modelo (no por índice).
+
+async def _json(req):
+    try:
+        d = await req.json()
+    except Exception:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+@app.get("/api/modelos-nube")
+def listar_modelos_nube_v2():
+    return storage.cargar_config()["modelos_nube"]
+
+
+@app.post("/api/modelos-nube")
+async def crear_modelo_nube_v2(req: Request):
+    d = await _json(req)
+    try:
+        provs = proveedores(storage.cargar_config())
+        m = storage.crear_modelo_nube(provs, d.get("proveedor"), d.get("modelo"), d.get("etiqueta"))
+        return JSONResponse(m, status_code=201)
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
+
+
+@app.put("/api/modelos-nube")
+async def editar_modelo_nube_v2(req: Request):
+    """{proveedor, modelo} identifica; etiqueta, nuevo_proveedor, nuevo_modelo cambian."""
+    d = await _json(req)
+    try:
+        provs = proveedores(storage.cargar_config())
+        return storage.editar_modelo_por_clave(
+            provs, d.get("proveedor"), d.get("modelo"),
+            nuevo_proveedor=d.get("nuevo_proveedor"), nuevo_modelo=d.get("nuevo_modelo"),
+            etiqueta=d.get("etiqueta"))
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
+
+
+@app.delete("/api/modelos-nube")
+async def borrar_modelo_nube_v2(req: Request, proveedor: str = "", modelo: str = ""):
+    """Acepta ?proveedor=..&modelo=.. o un JSON {proveedor, modelo}."""
+    d = await _json(req)
+    try:
+        storage.borrar_modelo_por_clave(proveedor or d.get("proveedor"), modelo or d.get("modelo"))
+        return {"ok": True}
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
+
+
+@app.get("/api/proveedores")
+def listar_proveedores():
+    cfg = storage.cargar_config()
+    return [{"nombre": n, "base_url": p["base_url"], "local": p["local"],
+             "de_fabrica": n in PROVEEDORES_BASE,
+             "tiene_key": bool(cfg["api_keys"].get(n)),
+             "api_key": storage.enmascarar(cfg["api_keys"].get(n))}
+            for n, p in proveedores(cfg).items()]
+
+
+@app.post("/api/proveedores")
+async def guardar_proveedor(req: Request):
+    """{nombre, api_key?, base_url?, borrar_key?}. Devuelve la key ENMASCARADA."""
+    d = await _json(req)
+    try:
+        storage.actualizar_proveedor(
+            proveedores(storage.cargar_config()), d.get("nombre"),
+            api_key=d.get("api_key"), base_url=d.get("base_url"),
+            borrar_key=bool(d.get("borrar_key")))
+    except storage.ErrorModelo as e:
+        return _err_modelo(e)
+    nombre = d["nombre"].strip()
+    return next(p for p in listar_proveedores() if p["nombre"] == nombre)
 
 
 @app.get("/api/voces")

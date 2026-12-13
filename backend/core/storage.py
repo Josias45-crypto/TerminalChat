@@ -172,6 +172,71 @@ def borrar_modelo_nube_indice(indice):
         guardar_config(cfg)
 
 
+def _indice_modelo(cfg, proveedor, modelo):
+    proveedor, modelo = (proveedor or "").strip(), (modelo or "").strip()
+    for i, m in enumerate(cfg["modelos_nube"]):
+        if m["proveedor"] == proveedor and m["modelo"] == modelo:
+            return i
+    raise ErrorModelo("Ese modelo no está en la lista", 404)
+
+
+def editar_modelo_por_clave(proveedores_validos, proveedor, modelo,
+                            nuevo_proveedor=None, nuevo_modelo=None, etiqueta=None):
+    """Edita un modelo identificado por proveedor+modelo. Lo que venga a None se conserva."""
+    with _lock_config:
+        cfg = cargar_config()
+        i = _indice_modelo(cfg, proveedor, modelo)
+        act = cfg["modelos_nube"][i]
+        return editar_modelo_nube(
+            i, proveedores_validos,
+            act["proveedor"] if nuevo_proveedor is None else nuevo_proveedor,
+            act["modelo"] if nuevo_modelo is None else nuevo_modelo,
+            act.get("etiqueta", "") if etiqueta is None else etiqueta)
+
+
+def borrar_modelo_por_clave(proveedor, modelo):
+    with _lock_config:
+        cfg = cargar_config()
+        cfg["modelos_nube"].pop(_indice_modelo(cfg, proveedor, modelo))
+        guardar_config(cfg)
+
+
+# ---------- Proveedores y API keys (gestión desde la web) ----------
+
+def enmascarar(key):
+    """Nunca devuelve la clave completa: solo los 4 últimos caracteres."""
+    key = key or ""
+    if not key:
+        return ""
+    return "••••" + key[-4:] if len(key) >= 12 else "••••"
+
+
+def actualizar_proveedor(proveedores_actuales, nombre, api_key=None,
+                         base_url=None, borrar_key=False):
+    """Pone/cambia la API key y/o la base_url de un proveedor.
+    Un proveedor nuevo exige base_url."""
+    nombre = (nombre or "").strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,39}", nombre):
+        raise ErrorModelo("Nombre de proveedor inválido (minúsculas, números, - _ .)")
+    if base_url is not None:
+        base_url = base_url.strip()
+        if base_url and not re.match(r"https?://\S+$", base_url):
+            raise ErrorModelo("La base_url debe empezar por http:// o https://")
+    existe = nombre in proveedores_actuales
+    if not existe and not base_url:
+        raise ErrorModelo("Un proveedor nuevo necesita base_url")
+    with _lock_config:
+        cfg = cargar_config()
+        if base_url:
+            local = proveedores_actuales[nombre]["local"] if existe else False
+            cfg["proveedores_extra"][nombre] = {"base_url": base_url, "local": local}
+        if borrar_key:
+            cfg["api_keys"].pop(nombre, None)
+        elif api_key is not None and api_key.strip():
+            cfg["api_keys"][nombre] = api_key.strip()
+        guardar_config(cfg)
+
+
 def guardar_ultima(nombre):
     cfg = cargar_config()
     cfg["ultima_personalidad"] = nombre
