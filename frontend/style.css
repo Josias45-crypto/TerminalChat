@@ -451,6 +451,15 @@ button {
   display: none;
 }
 
+/* Fix: "#principal > *:not(canvas)" (fondo Matrix) forzaba position:relative
+   y metía el panel en el flujo, desplazado y con los botones fuera de pantalla. */
+#principal > #panelP {
+  position: absolute;
+  z-index: 30;
+  max-height: calc(100% - 100px);
+  overflow-y: auto;
+}
+
 .personality-heading {
   display: flex;
   justify-content: space-between;

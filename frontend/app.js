@@ -125,25 +125,38 @@ document.getElementById("pNueva").onclick = () => {
 document.getElementById("pGuardar").onclick = async () => {
   const nombre = document.getElementById("pNombre").value.trim();
   const sistema = document.getElementById("pSistema").value;
-  if (!nombre) return;
-  const r = await (await fetch("/api/personalidades", {
+  if (!nombre) { document.getElementById("pNombre").focus(); alert("Ponle un nombre a la personalidad"); return; }
+  const resp = await fetch("/api/personalidades", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id: editandoId, nombre, sistema }),
-  })).json();
+  });
+  if (!resp.ok) { alert("No se pudo guardar la personalidad (" + resp.status + ")"); return; }
+  const r = await resp.json();
   await cargarPersonalidades();
   selPers.value = r.id;
   localStorage.setItem("personalidad", r.id);
   panelP.classList.add("oculto");
 };
 document.getElementById("pBorrar").onclick = async () => {
-  if (!selPers.value) return;
-  await fetch("/api/personalidades/" + selPers.value, { method: "DELETE" });
+  const id = editandoId || selPers.value;
+  if (!id) return;
+  if (!confirm("¿Eliminar esta personalidad?")) return;
+  await fetch("/api/personalidades/" + id, { method: "DELETE" });
+  editandoId = null;
   selPers.value = "";
   localStorage.setItem("personalidad", "");
   await cargarPersonalidades();
   panelP.classList.add("oculto");
 };
 document.getElementById("pCerrar").onclick = () => panelP.classList.add("oculto");
+// si el panel está abierto y cambias de PERSONA, carga esa para editarla
+selPers.addEventListener("change", () => {
+  if (panelP.classList.contains("oculto")) return;
+  const p = personalidades.find((x) => String(x.id) === selPers.value);
+  editandoId = p ? p.id : null;
+  document.getElementById("pNombre").value = p ? p.nombre : "";
+  document.getElementById("pSistema").value = p ? p.sistema : "";
+});
 
 async function cargarLista() {
   const chats = await (await fetch("/api/chats")).json();
