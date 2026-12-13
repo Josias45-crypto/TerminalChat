@@ -1,5 +1,6 @@
 """Base de datos (SQLAlchemy). Local: SQLite; escalable: Postgres via DATABASE_URL."""
 import datetime as dt
+import json
 import os
 
 from sqlalchemy import (DateTime, ForeignKey, Integer, String, Text,
@@ -67,6 +68,29 @@ def _migrar():
                 con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {col} {tipo}"))
 
 
+ARCHIVO_SEMILLA = os.path.join(RAIZ, "backend", "personalidades_base.json")
+
+
+def _sembrar_personalidades():
+    """Crea las personalidades por defecto que falten (por nombre).
+    Nunca duplica ni sobrescribe las que el usuario ya tenga o haya editado."""
+    try:
+        with open(ARCHIVO_SEMILLA, encoding="utf-8") as f:
+            semilla = json.load(f)
+    except (OSError, ValueError):
+        return
+    ses = SessionLocal()
+    try:
+        existentes = {n for (n,) in ses.query(Personalidad.nombre)}
+        for p in semilla:
+            if p.get("nombre") and p["nombre"] not in existentes:
+                ses.add(Personalidad(nombre=p["nombre"], sistema=p.get("sistema", "")))
+        ses.commit()
+    finally:
+        ses.close()
+
+
 def crear_tablas():
     Base.metadata.create_all(engine)
     _migrar()
+    _sembrar_personalidades()
