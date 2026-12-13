@@ -6,7 +6,7 @@ from starlette.concurrency import iterate_in_threadpool
 
 from backend.core import storage
 from backend.core.db import Conversacion, Mensaje, SessionLocal, crear_tablas
-from backend.core.providers import chat_stream, proveedores
+from backend.core.providers import chat_stream, modelos_disponibles, proveedores
 
 app = FastAPI(title="Black-Chat")
 crear_tablas()
@@ -15,6 +15,14 @@ crear_tablas()
 @app.get("/api/health")
 def health():
     return {"ok": True, "app": "Black-Chat"}
+
+
+@app.get("/api/modelos")
+def listar_modelos():
+    cfg = storage.cargar_config()
+    ms = modelos_disponibles(cfg)
+    return [{"proveedor": m["proveedor"], "modelo": m["modelo"],
+             "local": m["local"], "etiqueta": m["etiqueta"]} for m in ms]
 
 
 @app.get("/api/chats")
@@ -65,18 +73,25 @@ async def chat(req: Request):
     datos = await req.json()
     cid = datos.get("conversacion_id")
     mensaje = (datos.get("mensaje") or "").strip()
+    sel_prov = datos.get("proveedor")
+    sel_mod = datos.get("modelo")
 
     cfg = storage.cargar_config()
     provs = proveedores(cfg)
-    nube = cfg.get("modelos_nube", [])
-    if not mensaje or not cid or not nube:
-        return {"error": "Falta mensaje, chat o modelos de nube"}
 
-    item = nube[0]
-    prov = item["proveedor"]
+    if sel_prov and sel_mod and sel_prov in provs:
+        prov, modelo = sel_prov, sel_mod
+    else:
+        nube = cfg.get("modelos_nube", [])
+        if not nube:
+            return {"error": "No hay modelos configurados"}
+        prov, modelo = nube[0]["proveedor"], nube[0]["modelo"]
+
     base_url = provs[prov]["base_url"]
     api_key = cfg["api_keys"].get(prov)
-    modelo = item["modelo"]
+
+    if not mensaje or not cid:
+        return {"error": "Falta mensaje o chat"}
 
     ses = SessionLocal()
     conv = ses.get(Conversacion, cid)

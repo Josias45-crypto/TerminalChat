@@ -3,6 +3,7 @@ const mensajesDiv = document.getElementById("mensajes");
 const entrada = document.getElementById("entrada");
 const boton = document.getElementById("enviar");
 const btnNuevo = document.getElementById("nuevo");
+const selModelo = document.getElementById("modelo");
 
 let chatActual = null;
 
@@ -14,6 +15,21 @@ function burbuja(clase, texto) {
   div.scrollIntoView();
   return div;
 }
+
+async function cargarModelos() {
+  const ms = await (await fetch("/api/modelos")).json();
+  selModelo.innerHTML = "";
+  for (const m of ms) {
+    const op = document.createElement("option");
+    op.value = m.proveedor + "|||" + m.modelo;
+    const icono = m.local ? "🔒" : "☁";
+    op.textContent = icono + " " + m.modelo + (m.etiqueta ? " (" + m.etiqueta + ")" : "");
+    selModelo.appendChild(op);
+  }
+  const guardado = localStorage.getItem("modelo");
+  if (guardado) selModelo.value = guardado;
+}
+selModelo.addEventListener("change", () => localStorage.setItem("modelo", selModelo.value));
 
 async function cargarLista() {
   const chats = await (await fetch("/api/chats")).json();
@@ -61,10 +77,11 @@ async function enviar() {
   entrada.value = "";
   burbuja("tu", texto);
   const ia = burbuja("ia", "");
+  const [proveedor, modelo] = (selModelo.value || "|||").split("|||");
   const resp = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto }),
+    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo }),
   });
   const lector = resp.body.getReader();
   const dec = new TextDecoder();
@@ -81,4 +98,5 @@ boton.addEventListener("click", enviar);
 entrada.addEventListener("keydown", (e) => { if (e.key === "Enter") enviar(); });
 btnNuevo.addEventListener("click", nuevoChat);
 
+cargarModelos();
 cargarLista();

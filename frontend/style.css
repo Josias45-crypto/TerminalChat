@@ -17,3 +17,6 @@ body { margin:0; font-family: system-ui, sans-serif; background:#0b0f0b; color:#
 #barra { display:flex; gap:.5rem; padding:1rem; max-width:820px; width:100%; margin:0 auto; }
 #entrada { flex:1; padding:.7rem; border-radius:.6rem; border:1px solid #2f4; background:#000; color:#e6ffe6; font-size:1rem; }
 #enviar { padding:.7rem 1.1rem; border:none; border-radius:.6rem; background:#2f4; color:#000; font-weight:bold; cursor:pointer; }
+
+#cabecera { padding:.5rem 1rem; border-bottom:1px solid #1f3f1f; }
+#modelo { background:#000; color:#e6ffe6; border:1px solid #2f4; border-radius:.4rem; padding:.4rem; max-width:100%; }
