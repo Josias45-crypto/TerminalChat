@@ -170,6 +170,10 @@ async def stt(archivo: UploadFile = File(...)):
     datos = await archivo.read()
     if not datos:
         return JSONResponse({"texto": "", "error": "Audio vacío"}, status_code=400)
+    try:
+        await run_in_threadpool(voz.preparar_stt)
+    except RuntimeError as e:
+        return JSONResponse({"texto": "", "error": str(e)}, status_code=503)
     # archivo temporal único (grabaciones y notas adjuntas pueden llegar a la vez)
     sufijo = os.path.splitext(archivo.filename or "")[1][:8] or ".webm"
     fd, ruta = tempfile.mkstemp(prefix="bc_stt_", suffix=sufijo)

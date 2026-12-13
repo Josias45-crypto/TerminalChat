@@ -84,6 +84,16 @@ def _stt():
     return _modelo_stt
 
 
+def preparar_stt():
+    """Carga el modelo STT. Lanza RuntimeError con un mensaje claro si no se puede."""
+    try:
+        return _stt()
+    except ImportError as e:
+        raise RuntimeError("Falta faster-whisper en el servidor (pip install faster-whisper)") from e
+    except Exception as e:
+        raise RuntimeError(f"No se pudo cargar el modelo de transcripción: {str(e)[:150]}") from e
+
+
 def transcribir(path):
     """Archivo de audio -> texto."""
     segs, _ = _stt().transcribe(path, language="es")
