@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black-Chat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#0b0f0b; color:#e6ffe6; margin:0; }
+    #chat { max-width: 800px; margin: 0 auto; padding: 1rem; }
+    .msg { padding:.6rem .8rem; border-radius:.6rem; margin:.5rem 0; white-space:pre-wrap; }
+    .tu { background:#102a3a; }
+    .ia { background:#0f2a0f; }
+    #barra { display:flex; gap:.5rem; margin-top:1rem; }
+    #entrada { flex:1; padding:.6rem; border-radius:.5rem; border:1px solid #2f4; background:#000; color:#e6ffe6; }
+    button { padding:.6rem 1rem; border:none; border-radius:.5rem; background:#2f4; color:#000; font-weight:bold; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div id="chat">
+    <h2>Black-Chat</h2>
+    <div id="mensajes"></div>
+    <div id="barra">
+      <input id="entrada" placeholder="Escribe y Enter..." autofocus>
+      <button id="enviar">Enviar</button>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
