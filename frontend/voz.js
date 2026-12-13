@@ -1,0 +1,82 @@
+(() => {
+  const barra = document.getElementById("barra");
+  const entrada = document.getElementById("entrada");
+  if (!barra || !entrada) return;
+
+  const cont = document.createElement("div");
+  cont.id = "voz-controles";
+
+  const btnMic = document.createElement("button");
+  btnMic.id = "btnMic"; btnMic.type = "button"; btnMic.title = "Hablar"; btnMic.textContent = "🎤";
+
+  const btnTTS = document.createElement("button");
+  btnTTS.id = "btnTTS"; btnTTS.type = "button"; btnTTS.title = "Leer respuestas";
+  let ttsOn = localStorage.getItem("tts") === "1";
+  const pintarTTS = () => { btnTTS.textContent = ttsOn ? "🔊" : "🔇"; btnTTS.classList.toggle("on", ttsOn); };
+  pintarTTS();
+  btnTTS.onclick = () => { ttsOn = !ttsOn; localStorage.setItem("tts", ttsOn ? "1" : "0"); pintarTTS(); };
+
+  const selVoz = document.createElement("select");
+  selVoz.id = "selVoz"; selVoz.title = "Voz";
+
+  cont.appendChild(btnMic);
+  cont.appendChild(btnTTS);
+  cont.appendChild(selVoz);
+  barra.insertBefore(cont, barra.firstChild);
+
+  fetch("/api/voces").then((r) => r.json()).then((vs) => {
+    selVoz.innerHTML = "";
+    for (const v of vs) {
+      const op = document.createElement("option");
+      op.value = v.clave; op.textContent = v.etiqueta;
+      selVoz.appendChild(op);
+    }
+    const g = localStorage.getItem("voz"); if (g) selVoz.value = g;
+  });
+  selVoz.onchange = () => localStorage.setItem("voz", selVoz.value);
+
+  let audioActual = null;
+  window.hablarSiActivo = async (texto) => {
+    if (!ttsOn || !texto || !texto.trim()) return;
+    try {
+      const resp = await fetch("/api/tts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto, voz: selVoz.value || "davefx" }),
+      });
+      const blob = await resp.blob();
+      if (audioActual) audioActual.pause();
+      audioActual = new Audio(URL.createObjectURL(blob));
+      audioActual.play();
+    } catch (e) {}
+  };
+
+  let grabando = false, rec = null, trozos = [];
+  btnMic.onclick = async () => {
+    if (!grabando) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        rec = new MediaRecorder(stream);
+        trozos = [];
+        rec.ondataavailable = (e) => trozos.push(e.data);
+        rec.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(trozos, { type: "audio/webm" });
+          const fd = new FormData();
+          fd.append("archivo", blob, "audio.webm");
+          btnMic.textContent = "⏳";
+          const r = await (await fetch("/api/stt", { method: "POST", body: fd })).json();
+          btnMic.textContent = "🎤";
+          if (r.texto) { entrada.value = r.texto; entrada.focus(); }
+        };
+        rec.start();
+        grabando = true;
+        btnMic.textContent = "⏹";
+        btnMic.classList.add("on");
+      } catch (e) { alert("No se pudo acceder al micrófono"); }
+    } else {
+      grabando = false;
+      btnMic.classList.remove("on");
+      rec.stop();
+    }
+  };
+})();

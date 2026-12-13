@@ -1,10 +1,10 @@
 """Backend web de Black-Chat (FastAPI)."""
-from fastapi import FastAPI, Request
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.concurrency import iterate_in_threadpool
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
-from backend.core import storage
+from backend.core import storage, voz
 from backend.core.db import (Conversacion, Mensaje, Personalidad, SessionLocal,
                              crear_tablas)
 from backend.core.providers import chat_stream, modelos_disponibles, proveedores
@@ -24,6 +24,28 @@ def listar_modelos():
     ms = modelos_disponibles(cfg)
     return [{"proveedor": m["proveedor"], "modelo": m["modelo"],
              "local": m["local"], "etiqueta": m["etiqueta"]} for m in ms]
+
+
+@app.get("/api/voces")
+def listar_voces():
+    return voz.voces_disponibles()
+
+
+@app.post("/api/tts")
+async def tts(req: Request):
+    d = await req.json()
+    audio = await run_in_threadpool(voz.sintetizar, d.get("texto", ""), d.get("voz", "davefx"))
+    return Response(content=audio, media_type="audio/wav")
+
+
+@app.post("/api/stt")
+async def stt(archivo: UploadFile = File(...)):
+    datos = await archivo.read()
+    ruta = "/tmp/bc_stt.webm"
+    with open(ruta, "wb") as f:
+        f.write(datos)
+    texto = await run_in_threadpool(voz.transcribir, ruta)
+    return {"texto": texto}
 
 
 @app.get("/api/personalidades")

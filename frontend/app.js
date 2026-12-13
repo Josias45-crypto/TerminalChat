@@ -200,6 +200,7 @@ async function enviar() {
     actualizarIA(ia, acc);
     ia.scrollIntoView();
   }
+  if (window.hablarSiActivo) window.hablarSiActivo(acc);
   cargarLista();
 }
 
