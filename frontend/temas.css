@@ -44,6 +44,47 @@ html[data-tema="claro"] {
   --t-rain: 40, 110, 200; --t-head: #1769c5; --t-fade: 238, 242, 247;
 }
 
+html[data-tema="hielo"] {
+  --t-bg: #020a0e; --t-bg2: #041016; --t-surface: #08161d; --t-surface2: #0c1f28;
+  --t-border: #1a3f4d; --t-text: #e4f8ff; --t-muted: #7aa3b2;
+  --t-acc: #1aa3c9; --t-acc2: #9eeaff;
+  --t-rain: 120, 225, 255; --t-head: #f0fcff; --t-fade: 2, 10, 14;
+}
+html[data-tema="synthwave"] {
+  --t-bg: #0d0418; --t-bg2: #140726; --t-surface: #1a0b2e; --t-surface2: #231040;
+  --t-border: #4a2370; --t-text: #fbe8ff; --t-muted: #a685c2;
+  --t-acc: #ff2fa8; --t-acc2: #2de2e6;
+  --t-rain: 190, 90, 255; --t-head: #ffd0f2; --t-fade: 13, 4, 24;
+}
+html[data-tema="gris"] {
+  --t-bg: #0a0a0a; --t-bg2: #101010; --t-surface: #161616; --t-surface2: #1e1e1e;
+  --t-border: #333333; --t-text: #e6e6e6; --t-muted: #8a8a8a;
+  --t-acc: #5f6b78; --t-acc2: #d0d6dc;
+  --t-rain: 170, 170, 170; --t-head: #ffffff; --t-fade: 10, 10, 10;
+}
+html[data-tema="nord"] {
+  --t-bg: #242933; --t-bg2: #2b303b; --t-surface: #2e3440; --t-surface2: #3b4252;
+  --t-border: #4c566a; --t-text: #eceff4; --t-muted: #a3adbf;
+  --t-acc: #5e81ac; --t-acc2: #88c0d0;
+  --t-rain: 136, 192, 208; --t-head: #eceff4; --t-fade: 36, 41, 51;
+}
+html[data-tema="solarized"] {
+  color-scheme: light;
+  --t-bg: #fdf6e3; --t-bg2: #eee8d5; --t-surface: #fffbf0; --t-surface2: #f5efdc;
+  --t-border: #ddd5bb; --t-text: #073642; --t-muted: #657b83;
+  --t-acc: #268bd2; --t-acc2: #2aa198;
+  --t-rain: 38, 139, 210; --t-head: #268bd2; --t-fade: 253, 246, 227;
+}
+html[data-tema="papel"] {
+  color-scheme: light;
+  --t-bg: #f6f3ec; --t-bg2: #efebe2; --t-surface: #fffdf8; --t-surface2: #f8f5ee;
+  --t-border: #ddd6c8; --t-text: #2b2a27; --t-muted: #77716a;
+  --t-acc: #3d5a80; --t-acc2: #8a5a2b;
+  --t-rain: 61, 90, 128; --t-head: #3d5a80; --t-fade: 246, 243, 236;
+}
+/* texto sobre botones de acento claro */
+html[data-tema="amber"], html[data-tema="hielo"] { --t-on-acc: #0d0d0d; }
+
 /* ---------- Aplicación (todos menos azul) ---------- */
 html[data-tema]:not([data-tema="azul"]) {
   --bg: var(--t-bg);
@@ -78,8 +119,8 @@ html[data-tema]:not([data-tema="azul"]) .core-symbol {
   box-shadow: 0 0 20px color-mix(in srgb, var(--t-acc) 35%, transparent),
               0 0 55px color-mix(in srgb, var(--t-acc) 14%, transparent);
 }
-html[data-tema="claro"] .brand-symbol,
-html[data-tema="claro"] .core-symbol { color: #fff; }
+html:is([data-tema="claro"], [data-tema="solarized"], [data-tema="papel"]) .brand-symbol,
+html:is([data-tema="claro"], [data-tema="solarized"], [data-tema="papel"]) .core-symbol { color: #fff; }
 html[data-tema]:not([data-tema="azul"]) .brand-name span,
 html[data-tema]:not([data-tema="azul"]) .welcome-screen h1 span,
 html[data-tema]:not([data-tema="azul"]) .panel-eyebrow,
@@ -124,7 +165,7 @@ html[data-tema]:not([data-tema="azul"]) #panelP { background: var(--t-surface); 
 html[data-tema]:not([data-tema="azul"]) #pNombre,
 html[data-tema]:not([data-tema="azul"]) #pSistema { background: var(--t-bg); border-color: var(--t-border); }
 html[data-tema]:not([data-tema="azul"]) .pbtns button { background: var(--t-surface2); border-color: var(--t-border); color: var(--t-text); }
-html[data-tema]:not([data-tema="azul"]) #pGuardar { background: var(--t-acc); border-color: var(--t-acc); color: #fff; }
+html[data-tema]:not([data-tema="azul"]) #pGuardar { background: var(--t-acc); border-color: var(--t-acc); color: var(--t-on-acc, #fff); }
 html[data-tema]:not([data-tema="azul"]) #pBorrar { color: #ff6b7d; }
 
 /* Mensajes */
@@ -154,7 +195,7 @@ html[data-tema]:not([data-tema="azul"]) #barra {
 html[data-tema]:not([data-tema="azul"]) #barra:focus-within { border-color: var(--t-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-acc) 10%, transparent); }
 html[data-tema]:not([data-tema="azul"]) #entrada { color: var(--t-text); }
 html[data-tema]:not([data-tema="azul"]) #entrada::placeholder { color: var(--t-muted); }
-html[data-tema]:not([data-tema="azul"]) #enviar { background: var(--t-acc); border-color: var(--t-acc); color: #fff; }
+html[data-tema]:not([data-tema="azul"]) #enviar { background: var(--t-acc); border-color: var(--t-acc); color: var(--t-on-acc, #fff); }
 html[data-tema]:not([data-tema="azul"]) #enviar:hover { background: color-mix(in srgb, var(--t-acc) 80%, #fff); box-shadow: 0 0 20px color-mix(in srgb, var(--t-acc) 30%, transparent); }
 html[data-tema]:not([data-tema="azul"]) #voz-controles button,
 html[data-tema]:not([data-tema="azul"]) #btnAdj,
@@ -165,14 +206,20 @@ html[data-tema]:not([data-tema="azul"]) ::-webkit-scrollbar-thumb { background: 
 html[data-tema]:not([data-tema="azul"]) ::-webkit-scrollbar-thumb:hover { background: var(--t-acc); }
 html[data-tema]:not([data-tema="azul"]) ::selection { background: var(--t-acc); color: #fff; }
 
-/* Claro: el fondo Matrix más suave para que se lea el texto */
-html[data-tema="claro"] #principal > canvas.cyber-canvas { opacity: .28; }
-html[data-tema="claro"] #lateral { box-shadow: 20px 0 70px #0002; }
-html[data-tema="claro"] #panelP { box-shadow: 0 20px 60px #0003; }
+/* Temas claros: el fondo Matrix más suave para que se lea el texto */
+html:is([data-tema="claro"], [data-tema="solarized"], [data-tema="papel"]) #principal > canvas.cyber-canvas { opacity: .28; }
+html:is([data-tema="claro"], [data-tema="solarized"], [data-tema="papel"]) #lateral { box-shadow: 20px 0 70px #0002; }
+html:is([data-tema="claro"], [data-tema="solarized"], [data-tema="papel"]) :is(#panelP, #panelM) { box-shadow: 0 20px 60px #0003; }
+html:is([data-tema="claro"], [data-tema="solarized"], [data-tema="papel"]) .msg { box-shadow: 0 1px 3px #0000000d; }
+
+/* Papel / estudio: fondo liso, sin lluvia de letras */
+html[data-tema="papel"] #principal > canvas.cyber-canvas { display: none; }
+html[data-tema="papel"] #principal { background-image: none !important; }
+html[data-tema="papel"] #mensajes::after { content: none; }
 
 /* ---------- Selector de tema (cabecera) ---------- */
 #tema {
-  width: 72px;
+  width: 96px;
   background: transparent;
   border: none;
   outline: none;
@@ -184,3 +231,20 @@ html[data-tema="claro"] #panelP { box-shadow: 0 20px 60px #0003; }
 #lateral .tema-wrap { margin: 0 2px 12px; justify-content: space-between; }
 #lateral .tema-wrap > span { display: inline; }
 #lateral .tema-wrap #tema { width: auto; flex: 1; text-align: right; }
+
+/* ---------- Interruptor de movimiento del fondo ---------- */
+#fondoMov {
+  margin-left: 2px;
+  padding: 0 0 0 7px;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--cyan);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .8;
+}
+#fondoMov:hover { opacity: 1; }
+#fondoMov.parado { color: var(--muted); }
+#fondoMov:disabled { opacity: .35; cursor: default; }

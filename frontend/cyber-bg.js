@@ -64,16 +64,39 @@
 
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, width, height);
+    if (!animando && !reducedMotion) pintarEstatico();
   }
 
+  // Interruptor de movimiento (temas.js): localStorage "fondoMov" = "0" -> fondo quieto
+  let animando = localStorage.getItem('fondoMov') !== '0';
+  let corriendo = false;
+
+  function pintarEstatico() {
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, width, height);
+    paso(performance.now(), false);
+  }
+
+  window.addEventListener('fondochange', (e) => {
+    animando = !!e.detail;
+    if (animando && !corriendo && !reducedMotion) {
+      corriendo = true;
+      requestAnimationFrame(draw);
+    }
+    // al pausar se queda congelado el último fotograma
+  });
+
   function draw(time) {
-    if (reducedMotion) return;
+    if (reducedMotion || !animando) { corriendo = false; return; }
 
     requestAnimationFrame(draw);
 
     if (time - lastFrame < 38) return;
     lastFrame = time;
+    paso(time, true);
+  }
 
+  function paso(time, avanzar) {
     ctx.fillStyle = pal.fade;
     ctx.fillRect(0, 0, width, height);
 
@@ -105,6 +128,7 @@
 
       ctx.shadowBlur = 0;
 
+      if (!avanzar) return;
       column.y += column.speed;
 
       if (head - column.length * fontSize > height) {
@@ -133,7 +157,8 @@
 
   resize();
 
-  if (!reducedMotion) {
+  if (!reducedMotion && animando) {
+    corriendo = true;
     requestAnimationFrame(draw);
   }
 
