@@ -144,22 +144,62 @@ def borrar_personalidad(pid: int):
     return {"ok": True}
 
 
+def _config_chat(c):
+    return {"proveedor": c.proveedor, "modelo": c.modelo,
+            "personalidad_id": c.personalidad_id}
+
+
+def _aplicar_config_chat(c, d):
+    """Copia a la conversación solo los campos presentes en d."""
+    if "proveedor" in d:
+        c.proveedor = (d.get("proveedor") or "").strip() or None
+    if "modelo" in d:
+        c.modelo = (d.get("modelo") or "").strip() or None
+    if "personalidad_id" in d:
+        try:
+            c.personalidad_id = int(d["personalidad_id"]) if d["personalidad_id"] not in (None, "") else None
+        except (TypeError, ValueError):
+            c.personalidad_id = None
+
+
 @app.get("/api/chats")
 def listar_chats():
     ses = SessionLocal()
     convs = ses.query(Conversacion).order_by(Conversacion.id.desc()).all()
-    datos = [{"id": c.id, "titulo": c.titulo} for c in convs]
+    datos = [{"id": c.id, "titulo": c.titulo, **_config_chat(c)} for c in convs]
     ses.close()
     return datos
 
 
 @app.post("/api/chats")
-def crear_chat():
+async def crear_chat(req: Request):
+    # opcional: {proveedor, modelo, personalidad_id} seleccionados al crearlo
+    try:
+        d = await req.json()
+    except Exception:
+        d = {}
     ses = SessionLocal()
     c = Conversacion()
+    _aplicar_config_chat(c, d if isinstance(d, dict) else {})
     ses.add(c)
     ses.commit()
-    r = {"id": c.id, "titulo": c.titulo}
+    r = {"id": c.id, "titulo": c.titulo, **_config_chat(c)}
+    ses.close()
+    return r
+
+
+@app.patch("/api/chats/{cid}")
+async def actualizar_chat(cid: int, req: Request):
+    """Cambia modelo/personalidad de un chat sin enviar mensaje."""
+    d = await req.json()
+    ses = SessionLocal()
+    c = ses.get(Conversacion, cid)
+    if c is None:
+        ses.close()
+        return JSONResponse({"error": "No existe"}, status_code=404)
+    _aplicar_config_chat(c, d if isinstance(d, dict) else {})
+    ses.commit()
+    r = {"id": c.id, "titulo": c.titulo, **_config_chat(c)}
     ses.close()
     return r
 
@@ -172,8 +212,9 @@ def ver_chat(cid: int):
         ses.close()
         return {"error": "No existe"}
     msgs = [{"rol": m.rol, "contenido": m.contenido} for m in c.mensajes]
+    r = {"id": c.id, "titulo": c.titulo, **_config_chat(c), "mensajes": msgs}
     ses.close()
-    return {"id": c.id, "titulo": c.titulo, "mensajes": msgs}
+    return r
 
 
 @app.delete("/api/chats/{cid}")
@@ -221,6 +262,9 @@ async def chat(req: Request):
     if conv is None:
         ses.close()
         return {"error": "Chat no existe"}
+    conv.proveedor, conv.modelo = prov, modelo
+    if "personalidad_id" in datos:
+        _aplicar_config_chat(conv, {"personalidad_id": datos.get("personalidad_id")})
     conv.mensajes.append(Mensaje(rol="user", contenido=texto_guardar))
     if conv.titulo == "Nuevo chat":
         conv.titulo = texto_guardar[:40]

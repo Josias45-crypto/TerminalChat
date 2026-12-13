@@ -2,7 +2,8 @@
 import datetime as dt
 import os
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, create_engine
+from sqlalchemy import (DateTime, ForeignKey, Integer, String, Text,
+                        create_engine, inspect, text)
 from sqlalchemy.orm import (DeclarativeBase, Mapped, mapped_column,
                             relationship, sessionmaker)
 
@@ -23,6 +24,10 @@ class Conversacion(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     titulo: Mapped[str] = mapped_column(String(200), default="Nuevo chat")
     creado: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow)
+    # modelo y personalidad con los que se usa este chat (se restauran al abrirlo)
+    proveedor: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    modelo: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    personalidad_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mensajes: Mapped[list["Mensaje"]] = relationship(
         back_populates="conversacion", cascade="all, delete-orphan",
         order_by="Mensaje.id")
@@ -44,5 +49,24 @@ class Personalidad(Base):
     sistema: Mapped[str] = mapped_column(Text, default="")
 
 
+# Columnas añadidas después de crear la base: (tabla, columna, tipo SQL)
+_COLUMNAS_NUEVAS = [
+    ("conversaciones", "proveedor", "VARCHAR(100)"),
+    ("conversaciones", "modelo", "VARCHAR(300)"),
+    ("conversaciones", "personalidad_id", "INTEGER"),
+]
+
+
+def _migrar():
+    """Añade las columnas que falten sin tocar los datos (ALTER TABLE ADD COLUMN)."""
+    insp = inspect(engine)
+    with engine.begin() as con:
+        for tabla, col, tipo in _COLUMNAS_NUEVAS:
+            existentes = {c["name"] for c in insp.get_columns(tabla)}
+            if col not in existentes:
+                con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {col} {tipo}"))
+
+
 def crear_tablas():
     Base.metadata.create_all(engine)
+    _migrar()

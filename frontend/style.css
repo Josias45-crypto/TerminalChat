@@ -250,6 +250,18 @@ button {
   font-size: 12px;
 }
 
+/* modelo · personalidad del chat, debajo del título */
+.chat-item .chat-meta {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font: 9px 'JetBrains Mono', monospace;
+  letter-spacing: .3px;
+  opacity: .85;
+}
+
 .borrar {
   opacity: 0;
   border: none;

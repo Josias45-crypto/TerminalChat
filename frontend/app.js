@@ -102,6 +102,7 @@ async function cargarPersonalidades() {
   }
   const g = localStorage.getItem("personalidad");
   if (g) selPers.value = g;
+  if (lista.children.length) cargarLista(); // refresca los nombres en la lista de chats
 }
 selPers.addEventListener("change", () => localStorage.setItem("personalidad", selPers.value));
 
@@ -158,6 +159,49 @@ selPers.addEventListener("change", () => {
   document.getElementById("pSistema").value = p ? p.sistema : "";
 });
 
+// ---- Cada chat recuerda su modelo y su personalidad ----
+function seleccionActual() {
+  const v = selModelo.value || "";
+  const [proveedor, modelo] = v.includes("|||") ? v.split("|||") : ["", ""];
+  return {
+    proveedor: proveedor || null,
+    modelo: modelo || null,
+    personalidad_id: selPers.value ? Number(selPers.value) : null,
+  };
+}
+
+function etiquetaChat(c) {
+  const partes = [];
+  if (c.modelo) partes.push(c.modelo.split("/").pop());
+  const p = personalidades.find((x) => x.id === c.personalidad_id);
+  if (p) partes.push(p.nombre);
+  return partes.join(" · ");
+}
+
+// Ajusta MODEL y PERSONA a lo guardado en el chat (sin tocar la preferencia global)
+function aplicarConfigChat(c) {
+  if (!c.modelo && c.personalidad_id == null) return; // chat antiguo sin datos
+  if (c.proveedor && c.modelo) {
+    const v = c.proveedor + "|||" + c.modelo;
+    if ([...selModelo.options].some((o) => o.value === v)) selModelo.value = v;
+  }
+  const pid = c.personalidad_id == null ? "" : String(c.personalidad_id);
+  selPers.value = [...selPers.options].some((o) => o.value === pid) ? pid : "";
+}
+
+async function guardarConfigChat() {
+  if (!chatActual) return;
+  const sel = seleccionActual();
+  if (!sel.modelo) return; // p. ej. la opción "Gestionar modelos…"
+  await fetch("/api/chats/" + chatActual, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(sel),
+  });
+  cargarLista();
+}
+selModelo.addEventListener("change", guardarConfigChat);
+selPers.addEventListener("change", guardarConfigChat);
+
 async function cargarLista() {
   const chats = await (await fetch("/api/chats")).json();
   lista.innerHTML = "";
@@ -166,6 +210,14 @@ async function cargarLista() {
     item.className = "chat-item" + (c.id === chatActual ? " activo" : "");
     const t = document.createElement("span");
     t.textContent = c.titulo;
+    const meta = etiquetaChat(c);
+    if (meta) {
+      const sm = document.createElement("small");
+      sm.className = "chat-meta";
+      sm.textContent = meta;
+      t.appendChild(sm);
+      t.title = c.titulo + "\n" + meta;
+    }
     t.onclick = () => abrirChat(c.id);
     const x = document.createElement("button");
     x.className = "borrar";
@@ -185,6 +237,7 @@ async function cargarLista() {
 async function abrirChat(id) {
   chatActual = id;
   const data = await (await fetch("/api/chats/" + id)).json();
+  aplicarConfigChat(data);
   mensajesDiv.innerHTML = "";
   for (const m of data.mensajes) {
     if (m.rol === "user") burbujaUsuario(m.contenido);
@@ -194,7 +247,10 @@ async function abrirChat(id) {
 }
 
 async function nuevoChat() {
-  const c = await (await fetch("/api/chats", { method: "POST" })).json();
+  const c = await (await fetch("/api/chats", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(seleccionActual()),
+  })).json();
   chatActual = c.id;
   mensajesDiv.innerHTML = "";
   await cargarLista();
@@ -213,7 +269,7 @@ async function enviar() {
   const resp = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo, sistema: sistemaActual(), imagenes: adjuntos }),
+    body: JSON.stringify({ conversacion_id: chatActual, mensaje: texto, proveedor, modelo, sistema: sistemaActual(), personalidad_id: seleccionActual().personalidad_id, imagenes: adjuntos }),
   });
   const lector = resp.body.getReader();
   const dec = new TextDecoder();
