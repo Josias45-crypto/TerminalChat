@@ -1,26 +1,27 @@
 """Voz: TTS (Piper) y STT (faster-whisper) para el backend web."""
+import io
 import re
 import subprocess
+import wave
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIR_VOCES = RAIZ / "voces"
 
 CATALOGO = [
-    {"clave": "davefx",   "etiqueta": "Hombre · David (España)",   "archivo": "es_ES-davefx-medium.onnx"},
-    {"clave": "ald",      "etiqueta": "Hombre · Ald (México)",     "archivo": "es_MX-ald-medium.onnx"},
-    {"clave": "claude",   "etiqueta": "Mujer · Claude (México)",   "archivo": "es_MX-claude-high.onnx"},
-    {"clave": "sharvard", "etiqueta": "Mujer · Sharvard (España)", "archivo": "es_ES-sharvard-medium.onnx"},
+    {"clave": "hombre", "etiqueta": "Hombre · España", "archivo": "es_ES-davefx-medium.onnx"},
+    {"clave": "mujer",  "etiqueta": "Mujer · España",  "archivo": "es_ES-sharvard-medium.onnx"},
+    {"clave": "robot",  "etiqueta": "Robot · Hacker",  "archivo": "es_ES-davefx-medium.onnx", "efecto": "robot"},
 ]
 
 _modelo_stt = None
 
 
-def _ruta(clave):
+def _entrada(clave):
     for v in CATALOGO:
         if v["clave"] == clave:
-            return DIR_VOCES / v["archivo"]
-    return DIR_VOCES / CATALOGO[0]["archivo"]
+            return v
+    return CATALOGO[0]
 
 
 def voces_disponibles():
@@ -34,18 +35,43 @@ def _limpiar(texto):
     return t.strip()
 
 
-def sintetizar(texto, clave="davefx"):
-    """Texto -> bytes WAV (Piper)."""
-    voz = _ruta(clave)
+def _robotizar(wav_bytes):
+    """Modulacion en anillo -> timbre metalico/robot, aun inteligible."""
+    import numpy as np
+    with wave.open(io.BytesIO(wav_bytes), "rb") as w:
+        ch, sw, fr, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
+        raw = w.readframes(n)
+    datos = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+    if len(datos) == 0:
+        return wav_bytes
+    t = np.arange(len(datos)) / fr
+    anillo = datos * np.sin(2 * np.pi * 50 * t)
+    mezcla = 0.7 * anillo + 0.5 * datos
+    pico = np.max(np.abs(mezcla)) or 1.0
+    mezcla = (mezcla / pico * 28000).astype(np.int16)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(ch); w.setsampwidth(sw); w.setframerate(fr)
+        w.writeframes(mezcla.tobytes())
+    return out.getvalue()
+
+
+def sintetizar(texto, clave="hombre"):
+    """Texto -> bytes WAV (Piper), con efecto opcional."""
+    v = _entrada(clave)
+    ruta = DIR_VOCES / v["archivo"]
     texto = _limpiar(texto)
-    if not voz.exists() or not texto:
+    if not ruta.exists() or not texto:
         return b""
     salida = "/tmp/bc_tts.wav"
-    subprocess.run(["piper", "-m", str(voz), "-f", salida],
+    subprocess.run(["piper", "-m", str(ruta), "-f", salida],
                    input=texto.encode("utf-8"),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     with open(salida, "rb") as f:
-        return f.read()
+        audio = f.read()
+    if v.get("efecto") == "robot":
+        audio = _robotizar(audio)
+    return audio
 
 
 def _stt():
