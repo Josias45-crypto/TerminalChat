@@ -14,7 +14,8 @@ proveedor que elijas. Funciona con modelos locales (Ollama) y de nube
 - **Historial de chats**: crear, abrir y borrar conversaciones. Se guardan en
   SQLite (`blackchat.db`) y el título sale del primer mensaje.
 - **Personalidades**: crear, editar y borrar desde el panel ⚙. Cada una es un
-  *prompt de sistema* que se envía con la conversación.
+  *prompt de sistema* que se envía con la conversación. Trae dos por defecto:
+  **El Arquitecto** y **Zero** (ver [Personalidades por defecto](#personalidades-por-defecto)).
 - **Modelos locales y de nube con un conector único** (`backend/core/providers.py`):
   - Ollama: si está corriendo en `localhost:11434`, sus modelos aparecen solos (🔒).
   - Nube: OpenRouter y Groq vienen de fábrica (☁); puedes añadir más proveedores.
@@ -187,11 +188,41 @@ panel de modelos.
 - **TEMA** (cabecera, o panel lateral en móvil): color y ❚❚/▶ para el
   movimiento del fondo.
 
+## Personalidades por defecto
+
+El proyecto incluye dos personalidades, versionadas en
+`backend/personalidades_base.json`:
+
+- **El Arquitecto**: diseñador de personajes. Te entrevista (nombre, rol,
+  rasgos, tono, límites…) y al final te entrega un *prompt de sistema* pulido,
+  listo para pegar en una personalidad nueva.
+- **Zero**: mentor de hacking ético con fin **educativo**. Enseña
+  fundamentos, metodología de pentesting y herramientas, y propone retos tipo
+  CTF, siempre sobre laboratorios legales (Hack The Box, TryHackMe, VulnHub) o
+  sistemas propios o con autorización explícita. No ayuda a atacar sistemas
+  ajenos ni a crear malware.
+
+**Flujo recomendado**: el punto de partida es **El Arquitecto**. Con él diseñas
+cualquier otra personalidad y la guardas desde el panel ⚙ (**＋ Nueva** →
+pegar el prompt → **Guardar configuración**). Por eso viene **seleccionado por
+defecto** la primera vez que abres la app (cuando el navegador aún no tiene
+una PERSONA guardada); ya no se usa ningún otro personaje por defecto.
+
+Cómo se cargan:
+
+- Al arrancar, el backend crea en `blackchat.db` las que **no existan ya con
+  ese nombre**. No duplica ni sobrescribe: si editas El Arquitecto o Zero, tus
+  cambios se mantienen.
+- Si borras una de las dos, vuelve a aparecer en el siguiente arranque. Para
+  quitarla del todo, cámbiale el nombre en vez de borrarla, o elimínala de
+  `backend/personalidades_base.json`.
+
 ## Dónde se guarda cada cosa
 
 | Qué | Dónde |
 |---|---|
 | Chats, mensajes, personalidades, modelo/persona de cada chat | `blackchat.db` (raíz del proyecto, no se sube) |
+| Personalidades por defecto (semilla) | `backend/personalidades_base.json` (sí se sube) |
 | API keys, modelos de nube, proveedores | `~/.config/terminalchat/config.json` |
 | Tema, movimiento del fondo, voz, último modelo y personalidad | `localStorage` del navegador |
 | Voces de Piper | `voces/` (no se sube) |
@@ -204,10 +235,11 @@ Las imágenes no se guardan en el historial: el mensaje queda solo con su texto
 ```
 backend/
   main.py           API (FastAPI) y archivos estáticos
+  personalidades_base.json  El Arquitecto y Zero (se siembran al arrancar)
   core/
     providers.py    conector único compatible con OpenAI (streaming) + detección de Ollama
     storage.py      config.json: lectura, escritura atómica, modelos de nube
-    db.py           modelos SQLAlchemy y migración de columnas nuevas
+    db.py           modelos SQLAlchemy, migración de columnas y siembra de personalidades
     voz.py          TTS (Piper, voz robot) y STT (faster-whisper)
 frontend/
   index.html        estructura de la interfaz
