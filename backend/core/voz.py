@@ -98,8 +98,34 @@ def _stt():
     return _modelo_stt
 
 
+def _groq_key():
+    try:
+        from backend.core import storage
+        return (storage.cargar_config().get("api_keys") or {}).get("groq") or None
+    except Exception:
+        return None
+
+
+def transcribir_groq(path, api_key):
+    """Transcribe en la nube con Groq (Whisper). Devuelve el texto."""
+    import httpx
+    with open(path, "rb") as f:
+        r = httpx.post(
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {api_key}"},
+            files={"file": (Path(path).name, f)},
+            data={"model": "whisper-large-v3-turbo", "language": "es", "response_format": "json"},
+            timeout=60,
+        )
+    r.raise_for_status()
+    return (r.json().get("text") or "").strip()
+
+
 def preparar_stt():
-    """Carga el modelo STT. Lanza RuntimeError con un mensaje claro si no se puede."""
+    """Carga el modelo STT. Lanza RuntimeError con un mensaje claro si no se puede.
+    Con key de Groq no hace falta modelo local."""
+    if _groq_key():
+        return None
     try:
         return _stt()
     except ImportError as e:
@@ -109,6 +135,12 @@ def preparar_stt():
 
 
 def transcribir(path):
-    """Archivo de audio -> texto."""
+    """Archivo de audio -> texto. Usa Groq si hay key; si no (o falla), faster-whisper local."""
+    key = _groq_key()
+    if key:
+        try:
+            return transcribir_groq(path, key)
+        except Exception as e:
+            print(f"[stt] Groq falló, usando local: {str(e)[:150]}")
     segs, _ = _stt().transcribe(path, language="es")
     return " ".join(s.text for s in segs).strip()
