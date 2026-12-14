@@ -9,9 +9,9 @@ RAIZ = Path(__file__).resolve().parents[2]
 DIR_VOCES = RAIZ / "voces"
 
 CATALOGO = [
-    {"clave": "hombre", "etiqueta": "Hombre · España", "archivo": "es_ES-davefx-medium.onnx"},
-    {"clave": "mujer",  "etiqueta": "Mujer · España",  "archivo": "es_ES-sharvard-medium.onnx", "speaker": 1},
-    {"clave": "robot",  "etiqueta": "Robot · Hacker",  "archivo": "es_ES-davefx-medium.onnx", "efecto": "robot"},
+    {"clave": "hombre", "etiqueta": "Hombre", "archivo": "es_ES-davefx-medium.onnx"},
+    {"clave": "mujer",  "etiqueta": "Mujer",  "archivo": "es_ES-sharvard-medium.onnx", "speaker": 1},
+    {"clave": "robot",  "etiqueta": "Robot",  "archivo": "es_ES-davefx-medium.onnx", "efecto": "robot"},
 ]
 
 _modelo_stt = None
@@ -78,7 +78,7 @@ def sintetizar(texto, clave="hombre"):
         return b""
     salida = "/tmp/bc_tts.wav"
     cmd = ["piper", "-m", str(ruta), "-f", salida,
-           "--length_scale", "0.85", "--sentence_silence", "0.1"]
+           "--length_scale", "0.85", "--sentence_silence", "0.1", "--noise_scale", "0.9", "--noise_w", "1.0"]
     if v.get("speaker") is not None:
         cmd += ["-s", str(v["speaker"])]
     subprocess.run(cmd, input=texto.encode("utf-8"),

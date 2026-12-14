@@ -1858,3 +1858,15 @@ button {
     width: min(125px, 34vw);
   }
 }
+.leer-msg { background:none; border:none; cursor:pointer; font-size:.9rem; opacity:.6; }
+.leer-msg:hover { opacity:1; }
+
+/* Controles de voz compactos */
+#voz-controles { gap: .25rem; }
+#voz-controles button, #btnAdj { padding: .35rem .45rem !important; font-size: .95rem !important; border-radius: 8px !important; }
+#selVoz { max-width: 86px !important; font-size: .72rem !important; padding: .25rem !important; }
+
+/* Controles de voz compactos */
+#voz-controles { gap: .25rem; }
+#voz-controles button, #btnAdj { padding: .35rem .45rem !important; font-size: .95rem !important; border-radius: 8px !important; }
+#selVoz { max-width: 86px !important; font-size: .72rem !important; padding: .25rem !important; }

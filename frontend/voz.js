@@ -41,7 +41,7 @@
   selVoz.onchange = () => localStorage.setItem("voz", selVoz.value);
 
   // ---- cola de voz por frases ----
-  let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0, gen = 0;
+  let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0, gen = 0, manual = false;
 
   function limpiarCola() {
     gen++; cola = []; yaDicho = 0; reproduciendo = false;
@@ -67,9 +67,9 @@
     } catch (e) { reproduciendo = false; arrancar(); }
   }
 
-  function encolar(texto) {
+  function encolar(texto, forzar) {
     const t = (texto || "").trim();
-    if (!ttsOn || t.length < 2) return;
+    if ((!ttsOn && !forzar) || t.length < 2) return;
     cola.push(t);
     arrancar();
   }
@@ -89,9 +89,11 @@
     yaDicho = inicio;
   }
 
-  window.hablaInicio = () => { limpiarCola(); };
-  window.hablaTrozo = (acc) => { if (ttsOn) extraerFrases(acc); };
-  window.hablaFin = (acc) => { if (ttsOn) encolar(acc.slice(yaDicho)); yaDicho = acc.length; };
+  window.hablaInicio = () => { manual = false; limpiarCola(); };
+  window.hablaTrozo = (acc) => { if (ttsOn && !manual) extraerFrases(acc); };
+  window.hablaFin = (acc) => { if (ttsOn && !manual) encolar(acc.slice(yaDicho)); yaDicho = acc.length; };
+
+  window.leerTexto = (texto) => { manual = true; limpiarCola(); encolar(texto || "", true); };
 
   // ---- STT ----
   let grabando = false, rec = null, trozos = [];

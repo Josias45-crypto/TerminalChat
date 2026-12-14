@@ -72,6 +72,7 @@ function burbujaIA(texto) {
     setTimeout(() => (b.textContent = "⧉"), 1200);
   };
   div.appendChild(b);
+  const bl=document.createElement("button");bl.className="leer-msg";bl.textContent="🔊";bl.title="Leer";bl.onclick=()=>{if(window.leerTexto)window.leerTexto(div._raw||div.innerText);};div.appendChild(bl);
   actualizarIA(div, texto || "");
   div.scrollIntoView();
   return div;
@@ -305,3 +306,14 @@ entrada.addEventListener("input", () => {
   entrada.style.height = "auto";
   entrada.style.height = Math.min(entrada.scrollHeight, 140) + "px";
 });
+
+// Dictado por voz (helper F1): sondea y envía solo
+setInterval(async () => {
+  try {
+    const r = await (await fetch("/api/voz-entrada")).json();
+    if (r.texto) {
+      entrada.value = entrada.value ? (entrada.value + " " + r.texto) : r.texto;
+      enviar();
+    }
+  } catch (e) {}
+}, 1000);

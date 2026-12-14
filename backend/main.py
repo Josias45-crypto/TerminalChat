@@ -384,4 +384,21 @@ async def chat(req: Request):
     return StreamingResponse(generar(), media_type="text/plain")
 
 
+_voz_pendiente = []
+
+
+@app.post("/api/voz-entrada")
+async def voz_entrada_post(req: Request):
+    d = await req.json()
+    t = (d.get("texto") or "").strip()
+    if t:
+        _voz_pendiente.append(t)
+    return {"ok": True}
+
+
+@app.get("/api/voz-entrada")
+def voz_entrada_get():
+    return {"texto": _voz_pendiente.pop(0) if _voz_pendiente else ""}
+
+
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
