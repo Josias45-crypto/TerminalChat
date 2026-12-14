@@ -41,16 +41,17 @@
   selVoz.onchange = () => localStorage.setItem("voz", selVoz.value);
 
   // ---- cola de voz por frases ----
-  let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0;
+  let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0, gen = 0;
 
   function limpiarCola() {
-    cola = []; yaDicho = 0; reproduciendo = false;
+    gen++; cola = []; yaDicho = 0; reproduciendo = false;
     if (audioActual) { try { audioActual.pause(); } catch (e) {} audioActual = null; }
   }
 
   async function arrancar() {
     if (reproduciendo || cola.length === 0) return;
     reproduciendo = true;
+    const miGen = gen;
     const texto = cola.shift();
     try {
       const resp = await fetch("/api/tts", {
@@ -58,9 +59,10 @@
         body: JSON.stringify({ texto, voz: selVoz.value || "hombre" }),
       });
       const blob = await resp.blob();
+      if (miGen !== gen) { reproduciendo = false; return; }
       audioActual = new Audio(URL.createObjectURL(blob));
-      audioActual.onended = () => { reproduciendo = false; arrancar(); };
-      audioActual.onerror = () => { reproduciendo = false; arrancar(); };
+      audioActual.onended = () => { if (miGen === gen) { reproduciendo = false; arrancar(); } };
+      audioActual.onerror = () => { if (miGen === gen) { reproduciendo = false; arrancar(); } };
       await audioActual.play();
     } catch (e) { reproduciendo = false; arrancar(); }
   }

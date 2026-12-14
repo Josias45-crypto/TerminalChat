@@ -16,6 +16,12 @@ CATALOGO = [
 
 _modelo_stt = None
 
+_EMOJI = re.compile(
+    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF"
+    "\U00002190-\U000021FF\U00002B00-\U00002BFF\U0000FE00-\U0000FE0F\U00002122\U00002139]",
+    flags=re.UNICODE,
+)
+
 
 def _entrada(clave):
     for v in CATALOGO:
@@ -30,8 +36,15 @@ def voces_disponibles():
 
 
 def _limpiar(texto):
-    t = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", texto)
-    t = re.sub(r"[*#`_>|~]", "", t)
+    t = texto
+    t = re.sub(r"```.*?```", " ", t, flags=re.DOTALL)   # bloques de código
+    t = re.sub(r"`[^`]*`", " ", t)                        # código en línea
+    t = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", t)             # enlaces -> texto
+    t = re.sub(r"https?://\S+", " ", t)                   # URLs sueltas
+    t = re.sub(r"(?m)^\s*[-*]\s+", " ", t)                # viñetas al inicio
+    t = re.sub(r"[*#_>|~]", "", t)                        # símbolos markdown
+    t = _EMOJI.sub("", t)                                 # emojis
+    t = re.sub(r"\s+", " ", t)                            # espacios de más
     return t.strip()
 
 
@@ -64,7 +77,8 @@ def sintetizar(texto, clave="hombre"):
     if not ruta.exists() or not texto:
         return b""
     salida = "/tmp/bc_tts.wav"
-    cmd = ["piper", "-m", str(ruta), "-f", salida]
+    cmd = ["piper", "-m", str(ruta), "-f", salida,
+           "--length_scale", "0.85", "--sentence_silence", "0.1"]
     if v.get("speaker") is not None:
         cmd += ["-s", str(v["speaker"])]
     subprocess.run(cmd, input=texto.encode("utf-8"),
