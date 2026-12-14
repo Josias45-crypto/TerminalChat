@@ -41,8 +41,8 @@ def voces_disponibles():
 PREFIJO_NUBE = "nube:"
 OR_SPEECH_URL = "https://openrouter.ai/api/v1/audio/speech"
 OR_MODELOS_URL = "https://openrouter.ai/api/v1/models?output_modalities=speech"
-# Primero el gratuito; si falla, el de pago.
-MODELOS_FISH = ["fish-audio/s2.1-pro-free:free", "fish-audio/s2.1-pro"]
+# SOLO el modelo gratuito: nunca se usa el de pago. Si falla, /api/tts cae a Piper.
+MODELO_FISH = "fish-audio/s2.1-pro-free:free"
 # OpenRouter no publica supported_voices para Fish Audio: el "voice" es un
 # reference_id de fish.audio. Voces genéricas en español probadas con el modelo.
 VOCES_FISH_DEFECTO = [
@@ -73,7 +73,7 @@ def voces_nube():
         r = httpx.get(OR_MODELOS_URL, timeout=10)
         r.raise_for_status()
         for m in r.json().get("data", []):
-            if m.get("id") in MODELOS_FISH and m.get("supported_voices"):
+            if m.get("id") == MODELO_FISH and m.get("supported_voices"):
                 voces = [{"id": v, "etiqueta": f"Nube {v}"[:20]} for v in m["supported_voices"][:6]]
                 break
     except Exception as e:
@@ -92,23 +92,20 @@ def sintetizar_openrouter(texto, voz_id, instrucciones, api_key):
     texto = _limpiar(texto)
     if not texto:
         return b""
-    ultimo = None
-    for modelo in MODELOS_FISH:
-        body = {"model": modelo, "input": texto, "response_format": "mp3",
-                "instructions": instrucciones or ""}
-        if voz_id:
-            body["voice"] = voz_id
-        try:
-            r = httpx.post(OR_SPEECH_URL, headers={"Authorization": f"Bearer {api_key}"},
-                           json=body, timeout=60)
-            r.raise_for_status()
-            if "audio" not in (r.headers.get("content-type") or ""):
-                raise RuntimeError(f"respuesta no es audio: {r.text[:150]}")
-            return r.content
-        except Exception as e:
-            ultimo = e
-            print(f"[tts] {modelo} falló: {str(e)[:150]}")
-    raise RuntimeError(f"TTS en la nube falló: {ultimo}")
+    body = {"model": MODELO_FISH, "input": texto, "response_format": "mp3",
+            "instructions": instrucciones or ""}
+    if voz_id:
+        body["voice"] = voz_id
+    try:
+        r = httpx.post(OR_SPEECH_URL, headers={"Authorization": f"Bearer {api_key}"},
+                       json=body, timeout=60)
+        r.raise_for_status()
+        if "audio" not in (r.headers.get("content-type") or ""):
+            raise RuntimeError(f"respuesta no es audio: {r.text[:150]}")
+        return r.content
+    except Exception as e:
+        print(f"[tts] {MODELO_FISH} falló: {str(e)[:150]}")
+        raise RuntimeError(f"TTS en la nube (gratis) falló: {e}") from e
 
 
 def _limpiar(texto):
