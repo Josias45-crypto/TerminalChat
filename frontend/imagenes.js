@@ -63,6 +63,17 @@
     });
   }
 
+  document.addEventListener("paste", async (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type && it.type.startsWith("image/")) {
+        const f = it.getAsFile();
+        if (f) { const u = await aDataURL(f); window.imgAdjuntos.push(u); render(); }
+      }
+    }
+  });
+
   btnAdj.onclick = () => input.click();
   input.onchange = async () => {
     for (const f of input.files) {
