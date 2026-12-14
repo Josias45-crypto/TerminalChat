@@ -161,7 +161,24 @@ def listar_voces():
 @app.post("/api/tts")
 async def tts(req: Request):
     d = await req.json()
-    audio = await run_in_threadpool(voz.sintetizar, d.get("texto", ""), d.get("voz", "hombre"))
+    clave = d.get("voz", "hombre")
+    if voz.es_nube(clave):
+        key = (storage.cargar_config().get("api_keys") or {}).get("openrouter")
+        if key:
+            try:
+                audio = await run_in_threadpool(
+                    voz.sintetizar_openrouter, d.get("texto", ""),
+                    clave[len(voz.PREFIJO_NUBE):], d.get("instrucciones", ""), key)
+                return Response(content=audio, media_type="audio/mpeg")
+            except Exception as e:
+                aviso = str(e)[:150]
+        else:
+            aviso = "falta api_keys.openrouter"
+        # Si la nube falla, cae a Piper para no quedarse mudo
+        audio = await run_in_threadpool(voz.sintetizar, d.get("texto", ""), "hombre")
+        return Response(content=audio, media_type="audio/wav",
+                        headers={"X-Voz-Aviso": "".join(c for c in aviso if 32 <= ord(c) < 127)})
+    audio = await run_in_threadpool(voz.sintetizar, d.get("texto", ""), clave)
     return Response(content=audio, media_type="audio/wav")
 
 

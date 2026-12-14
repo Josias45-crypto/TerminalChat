@@ -31,8 +31,84 @@ def _entrada(clave):
 
 
 def voces_disponibles():
-    return [{"clave": v["clave"], "etiqueta": v["etiqueta"]}
-            for v in CATALOGO if (DIR_VOCES / v["archivo"]).exists()]
+    locales = [{"clave": v["clave"], "etiqueta": v["etiqueta"]}
+               for v in CATALOGO if (DIR_VOCES / v["archivo"]).exists()]
+    nube = voces_nube() if _openrouter_key() else []
+    return locales + nube
+
+
+# ---- TTS en la nube (OpenRouter -> Fish Audio) ----
+PREFIJO_NUBE = "nube:"
+OR_SPEECH_URL = "https://openrouter.ai/api/v1/audio/speech"
+OR_MODELOS_URL = "https://openrouter.ai/api/v1/models?output_modalities=speech"
+# Primero el gratuito; si falla, el de pago.
+MODELOS_FISH = ["fish-audio/s2.1-pro-free:free", "fish-audio/s2.1-pro"]
+# OpenRouter no publica supported_voices para Fish Audio: el "voice" es un
+# reference_id de fish.audio. Voces genéricas en español probadas con el modelo.
+VOCES_FISH_DEFECTO = [
+    {"id": "", "etiqueta": "Nube"},  # voz por defecto del modelo
+    {"id": "3f45a7fd7a614655a61eb7027b955783", "etiqueta": "Nube locutor"},
+    {"id": "bfed5c0810a347dbb62e8ccce7f59c48", "etiqueta": "Nube mujer"},
+    {"id": "35929683c49c4ec0bf779dc07d22620b", "etiqueta": "Nube chica"},
+]
+_cache_nube = None
+
+
+def _openrouter_key():
+    try:
+        from backend.core import storage
+        return (storage.cargar_config().get("api_keys") or {}).get("openrouter") or None
+    except Exception:
+        return None
+
+
+def voces_nube():
+    """Voces de Fish Audio vía OpenRouter. Usa supported_voices si la API lo da."""
+    global _cache_nube
+    if _cache_nube is not None:
+        return _cache_nube
+    voces = VOCES_FISH_DEFECTO
+    try:
+        import httpx
+        r = httpx.get(OR_MODELOS_URL, timeout=10)
+        r.raise_for_status()
+        for m in r.json().get("data", []):
+            if m.get("id") in MODELOS_FISH and m.get("supported_voices"):
+                voces = [{"id": v, "etiqueta": f"Nube {v}"[:20]} for v in m["supported_voices"][:6]]
+                break
+    except Exception as e:
+        print(f"[tts] no se pudo consultar voces de OpenRouter: {str(e)[:120]}")
+    _cache_nube = [{"clave": PREFIJO_NUBE + v["id"], "etiqueta": v["etiqueta"]} for v in voces]
+    return _cache_nube
+
+
+def es_nube(clave):
+    return (clave or "").startswith(PREFIJO_NUBE)
+
+
+def sintetizar_openrouter(texto, voz_id, instrucciones, api_key):
+    """Texto -> bytes MP3 con Fish Audio vía OpenRouter. Lanza excepción si falla."""
+    import httpx
+    texto = _limpiar(texto)
+    if not texto:
+        return b""
+    ultimo = None
+    for modelo in MODELOS_FISH:
+        body = {"model": modelo, "input": texto, "response_format": "mp3",
+                "instructions": instrucciones or ""}
+        if voz_id:
+            body["voice"] = voz_id
+        try:
+            r = httpx.post(OR_SPEECH_URL, headers={"Authorization": f"Bearer {api_key}"},
+                           json=body, timeout=60)
+            r.raise_for_status()
+            if "audio" not in (r.headers.get("content-type") or ""):
+                raise RuntimeError(f"respuesta no es audio: {r.text[:150]}")
+            return r.content
+        except Exception as e:
+            ultimo = e
+            print(f"[tts] {modelo} falló: {str(e)[:150]}")
+    raise RuntimeError(f"TTS en la nube falló: {ultimo}")
 
 
 def _limpiar(texto):

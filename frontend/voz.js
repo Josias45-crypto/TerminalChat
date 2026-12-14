@@ -26,7 +26,15 @@
 
   cont.appendChild(btnMic);
   cont.appendChild(btnTTS);
+  const inTono = document.createElement("input");
+  inTono.id = "inTono"; inTono.type = "text"; inTono.title = "Tono de la voz de nube";
+  inTono.placeholder = "cómo debe hablar, ej: seguro y con energía";
+  inTono.value = localStorage.getItem("tono") || "";
+  inTono.oninput = () => localStorage.setItem("tono", inTono.value);
+  const pintarTono = () => { inTono.style.display = (selVoz.value || "").startsWith("nube:") ? "" : "none"; };
+
   cont.appendChild(selVoz);
+  cont.appendChild(inTono);
   barra.insertBefore(cont, barra.firstChild);
 
   fetch("/api/voces").then((r) => r.json()).then((vs) => {
@@ -37,8 +45,11 @@
       selVoz.appendChild(op);
     }
     const g = localStorage.getItem("voz"); if (g) selVoz.value = g;
+    if (!selVoz.value && selVoz.options.length) selVoz.selectedIndex = 0;
+    pintarTono();
   });
-  selVoz.onchange = () => localStorage.setItem("voz", selVoz.value);
+  selVoz.onchange = () => { localStorage.setItem("voz", selVoz.value); pintarTono(); };
+  pintarTono();
 
   // ---- cola de voz por frases ----
   let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0, gen = 0, manual = false;
@@ -56,8 +67,10 @@
     try {
       const resp = await fetch("/api/tts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto, voz: selVoz.value || "hombre" }),
+        body: JSON.stringify({ texto, voz: selVoz.value || "hombre", instrucciones: inTono.value.trim() }),
       });
+      const aviso = resp.headers.get("X-Voz-Aviso");
+      if (aviso) { console.warn("Voz de nube no disponible, usando Piper:", aviso); selVoz.title = "Nube falló, usando Piper: " + aviso; }
       const blob = await resp.blob();
       if (miGen !== gen) { reproduciendo = false; return; }
       audioActual = new Audio(URL.createObjectURL(blob));

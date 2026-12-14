@@ -203,6 +203,7 @@ html[data-tema]:not([data-tema="azul"]) #enviar { background: var(--t-acc); bord
 html[data-tema]:not([data-tema="azul"]) #enviar:hover { background: color-mix(in srgb, var(--t-acc) 80%, #fff); box-shadow: 0 0 20px color-mix(in srgb, var(--t-acc) 30%, transparent); }
 html[data-tema]:not([data-tema="azul"]) #voz-controles button,
 html[data-tema]:not([data-tema="azul"]) #btnAdj,
+html[data-tema]:not([data-tema="azul"]) #inTono,
 html[data-tema]:not([data-tema="azul"]) #selVoz { background: var(--t-surface2); border-color: var(--t-border); color: var(--t-text); }
 
 /* Varios */
