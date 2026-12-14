@@ -15,7 +15,9 @@
     #panelM label { color:var(--muted); font:10px 'JetBrains Mono', monospace; letter-spacing:1px; }
     #panelM input, #panelM select { width:100%; padding:10px 12px; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:6px; outline:none; font-size:12px; }
     #panelM input:focus, #panelM select:focus { border-color:var(--blue); }
-    #panelM .m-lista { display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; }
+    #panelM > * { flex-shrink:0; }
+    #panelM .m-lista { display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto; }
+    #panelM .m-item { flex-shrink:0; }
     #panelM .m-item { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:12px; }
     #panelM .m-item.editando { border-color:var(--blue); }
     #panelM .m-item .m-txt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
@@ -49,7 +51,6 @@
       </div>
       <div class="panel-symbol">☁</div>
     </div>
-    <div class="m-lista"></div>
     <div class="m-fila">
       <div><label for="mProv">PROVEEDOR</label><select id="mProv"></select></div>
       <div><label for="mModelo">MODELO</label><input id="mModelo" placeholder="p. ej. llama-3.3-70b-versatile" autocomplete="off"></div>
@@ -62,6 +63,8 @@
       <button id="mGuardar" type="button">Añadir modelo</button>
       <button id="mCerrar" type="button">Cerrar</button>
     </div>
+    <label class="m-titulo-lista">MODELOS GUARDADOS</label>
+    <div class="m-lista"></div>
     <hr class="m-sep">
     <div class="personality-heading">
       <div>
@@ -112,6 +115,7 @@
 
   function pintar() {
     lista.innerHTML = "";
+    $(".m-titulo-lista").textContent = "MODELOS GUARDADOS (" + modelos.length + ")";
     if (!modelos.length) {
       lista.innerHTML = '<div class="m-vacio">No hay modelos de nube todavía.</div>';
       return;
