@@ -51,50 +51,81 @@
   selVoz.onchange = () => { localStorage.setItem("voz", selVoz.value); pintarTono(); };
   pintarTono();
 
-  // ---- cola de voz por frases ----
+  // ---- cola de voz por frases (con prefetch) ----
+  // Cada frase encolada pide su audio enseguida (máx. MAX_PARALELO a la vez),
+  // así cuando le toca sonar ya está listo y no hay huecos.
+  const MAX_PARALELO = 2;
   let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0, gen = 0, manual = false;
+  let activos = 0, control = new AbortController();
 
   function limpiarCola() {
-    gen++; cola = []; yaDicho = 0; reproduciendo = false;
+    gen++; cola = []; yaDicho = 0; reproduciendo = false; activos = 0;
+    control.abort(); control = new AbortController();   // corta descargas de la respuesta anterior
     if (audioActual) { try { audioActual.pause(); } catch (e) {} audioActual = null; }
+  }
+
+  function pedir(item) {
+    const miGen = gen;
+    activos++;
+    item.listo = fetch("/api/tts", {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: control.signal,
+      body: JSON.stringify({ texto: item.texto, voz: selVoz.value || "hombre", instrucciones: inTono.value.trim() }),
+    }).then(async (resp) => {
+      const aviso = resp.headers.get("X-Voz-Aviso");
+      if (aviso) { console.warn("Voz de nube no disponible, usando Piper:", aviso); selVoz.title = "Nube falló, usando Piper: " + aviso; }
+      return resp.ok ? await resp.blob() : null;
+    }).catch(() => null).finally(() => {
+      if (miGen === gen) { activos--; bombear(); }
+    });
+  }
+
+  function bombear() {
+    for (const item of cola) {
+      if (activos >= MAX_PARALELO) break;
+      if (!item.listo) pedir(item);
+    }
   }
 
   async function arrancar() {
     if (reproduciendo || cola.length === 0) return;
     reproduciendo = true;
     const miGen = gen;
-    const texto = cola.shift();
-    try {
-      const resp = await fetch("/api/tts", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto, voz: selVoz.value || "hombre", instrucciones: inTono.value.trim() }),
-      });
-      const aviso = resp.headers.get("X-Voz-Aviso");
-      if (aviso) { console.warn("Voz de nube no disponible, usando Piper:", aviso); selVoz.title = "Nube falló, usando Piper: " + aviso; }
-      const blob = await resp.blob();
-      if (miGen !== gen) { reproduciendo = false; return; }
-      audioActual = new Audio(URL.createObjectURL(blob));
-      audioActual.onended = () => { if (miGen === gen) { reproduciendo = false; arrancar(); } };
-      audioActual.onerror = () => { if (miGen === gen) { reproduciendo = false; arrancar(); } };
-      await audioActual.play();
-    } catch (e) { reproduciendo = false; arrancar(); }
+    const item = cola[0];
+    if (!item.listo) pedir(item);
+    const blob = await item.listo;
+    if (miGen !== gen) return;               // llegó otra respuesta: descartar
+    cola.shift();
+    bombear();
+    if (!blob || !blob.size) { reproduciendo = false; arrancar(); return; }
+    const url = URL.createObjectURL(blob);
+    let hecho = false;
+    const siguiente = () => {
+      if (hecho) return; hecho = true;
+      URL.revokeObjectURL(url);
+      if (miGen === gen) { reproduciendo = false; arrancar(); }
+    };
+    audioActual = new Audio(url);
+    audioActual.onended = siguiente;
+    audioActual.onerror = siguiente;
+    try { await audioActual.play(); } catch (e) { siguiente(); }
   }
 
   function encolar(texto, forzar) {
     const t = (texto || "").trim();
     if ((!ttsOn && !forzar) || t.length < 2) return;
-    cola.push(t);
+    cola.push({ texto: t, listo: null });
+    bombear();
     arrancar();
   }
 
-  function extraerFrases(acc) {
+  function extraerFrases(acc, forzar) {
     let i = yaDicho, inicio = yaDicho;
     while (i < acc.length) {
       const c = acc[i], sig = acc[i + 1];
       const fin = ".!?…".includes(c) && sig !== undefined && /\s/.test(sig);
       const salto = c === "\n";
       if (fin || salto) {
-        encolar(acc.slice(inicio, i + 1));
+        encolar(acc.slice(inicio, i + 1), forzar);
         inicio = i + 1;
       }
       i++;
@@ -106,7 +137,14 @@
   window.hablaTrozo = (acc) => { if (ttsOn && !manual) extraerFrases(acc); };
   window.hablaFin = (acc) => { if (ttsOn && !manual) encolar(acc.slice(yaDicho)); yaDicho = acc.length; };
 
-  window.leerTexto = (texto) => { manual = true; limpiarCola(); encolar(texto || "", true); };
+  // Botón 🔊 por mensaje: también por frases, para que empiece rápido con prefetch
+  window.leerTexto = (texto) => {
+    manual = true; limpiarCola();
+    const t = texto || "";
+    extraerFrases(t, true);
+    encolar(t.slice(yaDicho), true);
+    yaDicho = 0;
+  };
 
   // ---- STT ----
   let grabando = false, rec = null, trozos = [];
