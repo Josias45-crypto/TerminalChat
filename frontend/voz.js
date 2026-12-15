@@ -21,11 +21,20 @@
     if (!ttsOn) limpiarCola();
   };
 
+  // 🔁 bucle: al terminar de leer, vuelve a leer el último texto
+  const btnBucle = document.createElement("button");
+  btnBucle.id = "btnBucle"; btnBucle.type = "button"; btnBucle.title = "Repetir en bucle"; btnBucle.textContent = "🔁";
+  let bucleOn = localStorage.getItem("bucle") === "1";
+  const pintarBucle = () => btnBucle.classList.toggle("on", bucleOn);
+  pintarBucle();
+  btnBucle.onclick = () => { bucleOn = !bucleOn; localStorage.setItem("bucle", bucleOn ? "1" : "0"); pintarBucle(); };
+
   const selVoz = document.createElement("select");
   selVoz.id = "selVoz"; selVoz.title = "Voz";
 
   cont.appendChild(btnMic);
   cont.appendChild(btnTTS);
+  cont.appendChild(btnBucle);
   const inTono = document.createElement("input");
   inTono.id = "inTono"; inTono.type = "text"; inTono.title = "Tono de la voz de nube";
   inTono.placeholder = "cómo debe hablar, ej: seguro y con energía";
@@ -57,6 +66,14 @@
   const MAX_PARALELO = 2;
   let cola = [], reproduciendo = false, audioActual = null, yaDicho = 0, gen = 0, manual = false;
   let activos = 0, control = new AbortController();
+  let ultimoTexto = "", terminado = false;   // terminado: ya llegó todo el texto (no solo una pausa del stream)
+
+  // La cola se vació: si el bucle está activo, volver a leer desde el principio
+  function alVaciar() {
+    if (!bucleOn || !terminado || !ultimoTexto) return;
+    const miGen = gen;
+    setTimeout(() => { if (miGen === gen && bucleOn && !reproduciendo && !cola.length) window.leerTexto(ultimoTexto); }, 400);
+  }
 
   function limpiarCola() {
     gen++; cola = []; yaDicho = 0; reproduciendo = false; activos = 0;
@@ -87,7 +104,8 @@
   }
 
   async function arrancar() {
-    if (reproduciendo || cola.length === 0) return;
+    if (reproduciendo) return;
+    if (cola.length === 0) { alVaciar(); return; }
     reproduciendo = true;
     const miGen = gen;
     const item = cola[0];
@@ -133,14 +151,18 @@
     yaDicho = inicio;
   }
 
-  window.hablaInicio = () => { manual = false; limpiarCola(); };
+  window.hablaInicio = () => { manual = false; terminado = false; limpiarCola(); };
   window.hablaTrozo = (acc) => { if (ttsOn && !manual) extraerFrases(acc); };
-  window.hablaFin = (acc) => { if (ttsOn && !manual) encolar(acc.slice(yaDicho)); yaDicho = acc.length; };
+  window.hablaFin = (acc) => {
+    if (ttsOn && !manual) { ultimoTexto = acc || ""; terminado = true; encolar(acc.slice(yaDicho)); arrancar(); }
+    yaDicho = acc.length;
+  };
 
   // Botón 🔊 por mensaje: también por frases, para que empiece rápido con prefetch
   window.leerTexto = (texto) => {
     manual = true; limpiarCola();
     const t = texto || "";
+    ultimoTexto = t; terminado = true;
     extraerFrases(t, true);
     encolar(t.slice(yaDicho), true);
     yaDicho = 0;
